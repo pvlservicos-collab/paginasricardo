@@ -37,7 +37,7 @@ export async function gerarEstaticas(DIST, log = console.log) {
   // Sem estas páginas, os domínios da lista dariam 404. Qualquer falha aqui derruba o build (scripts/build.mjs),
   // e a versão anterior continua no ar.
   if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL) throw new Error('sem DATABASE_URL para gerar as páginas');
-  if (!(process.env.VERCEL_DEPLOY_HOOK || process.env.VERCEL_TOKEN) || !process.env.CRON_SECRET) {
+  if (!(process.env.PUBLICAR_LOCAL || process.env.VERCEL_DEPLOY_HOOK || process.env.VERCEL_TOKEN) || !process.env.CRON_SECRET) {
     console.warn('AVISO: falta VERCEL_DEPLOY_HOOK (ou VERCEL_TOKEN) ou CRON_SECRET: alterações do painel só entram no ar no próximo deploy.');
   }
   const inicio = new Date();
