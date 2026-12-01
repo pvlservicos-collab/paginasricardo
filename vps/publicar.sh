@@ -1,9 +1,10 @@
 #!/bin/sh
-# Publicação das páginas feita na VPS (dez/2026), no lugar do build pago na Vercel.
-# 1. gera o dist/ (painéis + páginas estáticas do banco) aqui mesmo;
-# 2. com VERCEL_TOKEN, manda o dist/ pronto para a Vercel (vercel build + deploy --prebuilt, sem build lá),
-#    junto com o vercel.json fino (vps/vercel-fino.mjs): a Vercel só entrega os estáticos e repassa o resto para cá;
-# 3. marca no banco que as alterações até o começo do build estão no ar (o painel mostra "no ar").
+# Publicação feita na VPS (dez/2026), no lugar do build pago na Vercel.
+# As funções (pasta api/) e os crons continuam na Vercel, com as variáveis de lá. Só o build sai de lá:
+# 1. `vercel build` aqui: roda o build do projeto (painéis + páginas estáticas, lidas do banco da VPS) e empacota as funções;
+# 2. `vercel deploy --prebuilt`: manda o resultado pronto para a produção (a Vercel não roda build nenhum);
+# 3. marca no banco que as alterações feitas até o começo do build estão no ar (o painel mostra "no ar").
+# Sem VERCEL_TOKEN: só atualiza o dist/ local (servidor de reserva da VPS) e não mexe no que está no ar.
 # Chamado pelo painel (lib/publicacao.mjs, PUBLICAR_LOCAL) e pelo vps/atualizar.sh. Um de cada vez (flock).
 set -eu
 RAIZ=/opt/painel-r1
@@ -16,31 +17,25 @@ if ! flock -w 600 9; then echo "outra publicação travada há 10 min; desisti";
 
 cd "$RAIZ"
 INICIO=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-echo "[$(date -u +%FT%TZ)] build"
-# VERCEL_ENV=preview: o build não marca "no ar" sozinho (só depois que o deploy der certo)
-GERAR_ESTATICAS=1 VERCEL_ENV=preview node scripts/build.mjs
+export GERAR_ESTATICAS=1
 
 if [ -n "${VERCEL_TOKEN:-}" ] && [ -n "${VERCEL_PROJECT_ID:-}" ] && [ -n "${VERCEL_ORG_ID:-}" ]; then
-  D="$ESTADO/deploy"
-  rm -rf "$D/dist" "$D/.vercel/output"
-  mkdir -p "$D/.vercel"
-  cp -a dist "$D/dist"
-  node vps/vercel-fino.mjs "$D" >/dev/null
-  cat > "$D/.vercel/project.json" <<EOT
-{"projectId":"$VERCEL_PROJECT_ID","orgId":"$VERCEL_ORG_ID","settings":{"framework":null,"buildCommand":"true","installCommand":"true","outputDirectory":"dist","rootDirectory":null,"devCommand":null,"nodeVersion":"24.x"}}
+  # configurações do projeto (as mesmas da Vercel; nada de "vercel pull", que baixaria as variáveis para o disco)
+  mkdir -p .vercel
+  cat > .vercel/project.json <<EOT
+{"projectId":"$VERCEL_PROJECT_ID","orgId":"$VERCEL_ORG_ID","settings":{"framework":null,"buildCommand":"node scripts/build.mjs","installCommand":"true","outputDirectory":"dist","rootDirectory":null,"devCommand":null,"nodeVersion":"24.x"}}
 EOT
-  cd "$D"
+  rm -rf .vercel/output
   echo "[$(date -u +%FT%TZ)] vercel build"
-  vercel build --prod --yes --token "$VERCEL_TOKEN" >/dev/null 2>"$ESTADO/vercel-build.log" || { tail -20 "$ESTADO/vercel-build.log"; exit 1; }
-  echo "[$(date -u +%FT%TZ)] vercel deploy --prebuilt"
-  URL=$(vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN" 2>"$ESTADO/vercel-deploy.log") || { tail -20 "$ESTADO/vercel-deploy.log"; exit 1; }
+  if ! vercel build --prod --yes --token "$VERCEL_TOKEN" >"$ESTADO/vercel-build.log" 2>&1; then tail -25 "$ESTADO/vercel-build.log"; exit 1; fi
+  echo "[$(date -u +%FT%TZ)] vercel deploy --prebuilt --prod"
+  if ! URL=$(vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN" 2>"$ESTADO/vercel-deploy.log"); then tail -25 "$ESTADO/vercel-deploy.log"; exit 1; fi
   echo "$URL" | tail -1
-  cd "$RAIZ"
-elif [ -z "${PUBLICAR_SO_VPS:-}" ]; then
-  # sem token da Vercel, o que está no ar continua sendo o que a Vercel tem: não marca "publicado"
-  echo "[$(date -u +%FT%TZ)] dist da VPS atualizado (sem VERCEL_TOKEN: nada enviado à Vercel)"
-  exit 0
+else
+  echo "[$(date -u +%FT%TZ)] build local (sem VERCEL_TOKEN: nada vai para a Vercel)"
+  node scripts/build.mjs
+  [ -n "${PUBLICAR_SO_VPS:-}" ] || exit 0
 fi
 
-VERCEL_ENV=production node -e "import('./lib/publicacao.mjs').then(m=>m.marcarGerado(new Date(process.argv[1]))).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1)})" "$INICIO"
+MARCAR_GERADO=1 VERCEL_ENV=production node -e "import('./lib/publicacao.mjs').then(m=>m.marcarGerado(new Date(process.argv[1]))).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1)})" "$INICIO"
 echo "[$(date -u +%FT%TZ)] publicado (alterações até $INICIO)"

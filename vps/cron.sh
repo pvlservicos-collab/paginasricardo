@@ -1,5 +1,5 @@
 #!/bin/sh
-# As tarefas que eram Vercel Cron, agora como timers da VPS (vps/instalar.sh). Chama a rota local com o mesmo
+# Tarefa agendada da VPS (vps/instalar.sh): hoje só a publicação em lote, que era Vercel Cron. Chama a rota local com o mesmo
 # cabeçalho que a Vercel mandava (Authorization: Bearer CRON_SECRET).
 #   vps/cron.sh "/api/publicar"
 set -eu

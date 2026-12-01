@@ -61,22 +61,23 @@ vercel.json
 O projeto na Vercel é o **paginasricardo**, ligado a este repositório e ao banco Neon (Vercel → Storage).
 Cada `git push` na `main` publica o código do painel. As páginas em si **não** dependem de deploy: ficam no banco.
 
-### Na VPS (dez/2026): a Vercel só entrega estáticos e repassa
+### Build na VPS (dez/2026): a Vercel não roda build
 
-O DNS dos domínios continua apontando para a Vercel, mas o trabalho todo fica na VPS do banco (`srv2157937.hstgr.cloud`):
+O DNS continua na Vercel e as **funções e os crons continuam lá** (com as variáveis de lá, inclusive as sensíveis).
+Só o build, o item mais caro da conta (US$ 13 em nov/2026), sai da Vercel e vai para a VPS do banco (`/opt/painel-r1`, usuário `painel`):
 
-- **`vps/servidor.mjs`** (serviço `painel-r1`, porta 3020, atrás do nginx): aplica este `vercel.json` (redirects, headers, `dist/`, rewrites)
-  e roda as funções da pasta `api/` sem limite de tempo. Quem chega pela Vercel traz o domínio em `x-forwarded-host` e o IP em `x-vercel-forwarded-for`.
-- **`vps/publicar.sh`**: o build (3 s, 1.272 páginas) roda na VPS. Com `VERCEL_TOKEN` em `/etc/painel-r1/env`, o `dist/` vai pronto para a Vercel
-  (`vercel build` + `vercel deploy --prebuilt`), com o `vercel.json` fino de **`vps/vercel-fino.mjs`**: sem funções, sem crons, sem build,
-  `/api/*` e o dinâmico repassados para a VPS e `git.deploymentEnabled: false`. O painel dispara isso pela publicação em lote (`PUBLICAR_LOCAL=1`).
-- **`vps/atualizar.sh`** (timer a cada 2 min): puxa a `main`, reinstala dependências se o lock mudou, reinicia e publica.
-- **`vps/cron.sh`**: os 4 Vercel Cron viram timers `painel-cron-*` (ligados com `sh vps/instalar.sh --com-crons` na hora da virada).
-- Variáveis em `/etc/painel-r1/env` (root:painel 640). As "sensíveis" da Vercel não saem pela CLI: precisam ser coladas à mão.
+- **`vps/publicar.sh`**: com `VERCEL_TOKEN` em `/etc/painel-r1/env`, roda `vercel build` na VPS (painéis + 1.272 páginas estáticas
+  lidas do banco + as 45 funções empacotadas, ~50 s) e `vercel deploy --prebuilt --prod`. Só marca "no ar" depois do deploy.
+  Sem token, só atualiza o `dist/` local. O painel dispara pela publicação em lote (`PUBLICAR_LOCAL=1` → timer `painel-cron-publicar`).
+- **`vps/atualizar.sh`** (timer `painel-atualizar`, 2 min): puxa a `main`, reinstala dependências se o lock mudou, reinicia e publica.
+  É o que substitui o deploy por `git push`.
+- **`vps/servidor.mjs`** (serviço `painel-r1`, só em 127.0.0.1:3020): aplica este `vercel.json` e roda a pasta `api/`.
+  Serve para a publicação em lote da VPS e de reserva (se um dia o DNS for direto para a VPS). Não fica exposto na internet.
+- Variáveis em `/etc/painel-r1/env` (root:painel 640): as não sensíveis da Vercel + `BANCO_URL` da VPS + `VERCEL_TOKEN`.
 
-**Virada** (quando o token e as variáveis estiverem lá): pôr `"git": {"deploymentEnabled": false}` neste `vercel.json` e dar push;
-rodar `runuser -u painel -- sh /opt/painel-r1/vps/publicar.sh`; conferir os domínios; `sh vps/instalar.sh --com-crons`.
-**Voltar:** promover o deploy anterior na Vercel (Deployments → Promote) e desligar os timers `painel-cron-*`.
+**Virada** (com o token lá): neste `vercel.json`, pôr `"git": {"deploymentEnabled": false}` e tirar o cron `/api/publicar`; dar push
+(a Vercel não builda esse commit e a VPS publica sozinha em ~3 min); `sh /opt/painel-r1/vps/instalar.sh --com-publicar`.
+**Voltar:** reverter esse commit do `vercel.json`, promover um deploy anterior na Vercel e `systemctl disable --now painel-cron-publicar.timer`.
 
 ## Usuários e segurança
 

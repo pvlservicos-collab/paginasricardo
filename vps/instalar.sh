@@ -1,10 +1,11 @@
 #!/bin/sh
-# Instala (ou refaz) o painel na VPS. Rodar como root:  sh /opt/painel-r1/vps/instalar.sh [--com-crons]
+# Instala (ou refaz) o painel na VPS. Rodar como root:  sh /opt/painel-r1/vps/instalar.sh [--com-publicar]
 # - usuário Linux "painel" (sem root), código em /opt/painel-r1 (clone do GitHub, repositório público)
-# - variáveis em /etc/painel-r1/env (as mesmas da Vercel de produção + as da VPS; chmod 600)
-# - serviço painel-r1 (vps/servidor.mjs na porta 3020, só localhost), nginx repassa srv2157937.hstgr.cloud para ele
-# - timer painel-atualizar (git a cada 2 min) e, com --com-crons, os timers que substituem os Vercel Cron.
-#   Os crons só podem ser ligados quando os da Vercel saírem (senão rodam duas vezes): vps/vercel-fino.mjs já não leva crons.
+# - variáveis em /etc/painel-r1/env (as não sensíveis da Vercel + as da VPS; root:painel 640)
+# - serviço painel-r1 (vps/servidor.mjs na porta 3020, só localhost): servidor de reserva e quem roda a publicação em lote
+# - timer painel-atualizar (git a cada 2 min) e, com --com-publicar, o timer da publicação em lote (antes um Vercel Cron).
+#   Só ligar quando o cron /api/publicar sair do vercel.json (senão os dois disparam). Backup, PageSpeed e criativos
+#   continuam como Vercel Cron, com as funções na Vercel.
 set -eu
 RAIZ=/opt/painel-r1
 id painel >/dev/null 2>&1 || useradd --system --home "$RAIZ" --shell /usr/sbin/nologin painel
@@ -32,6 +33,8 @@ Environment=PAINEL_ENV_CARREGADO=1
 ExecStart=/usr/bin/node vps/servidor.mjs
 Restart=always
 RestartSec=2
+# a publicação que ele dispara (vps/publicar.sh) não morre se o serviço reiniciar no meio
+KillMode=process
 NoNewPrivileges=true
 ProtectSystem=full
 PrivateTmp=true
@@ -58,7 +61,7 @@ OnUnitActiveSec=2min
 WantedBy=timers.target
 EOT
 
-# tarefas que eram Vercel Cron (horários em UTC, como na Vercel)
+# publicação em lote (era o Vercel Cron de /api/publicar; horário em UTC)
 cron() { # nome, OnCalendar, caminho
   cat > "/etc/systemd/system/painel-cron-$1.service" <<EOT
 [Unit]
@@ -80,13 +83,8 @@ WantedBy=timers.target
 EOT
 }
 cron publicar '*-*-* *:*:00 UTC' '/api/publicar'
-cron backup '*-*-* 03:00:00 UTC' '/api/backup'
-cron pagespeed 'Mon *-*-* 09:00:00 UTC' '/api/pagespeed?cron=1'
-cron criacao '*-*-* *:00/15:00 UTC' '/api/criacao/sincronizar'
 
 systemctl daemon-reload
 systemctl enable --now painel-r1 painel-atualizar.timer
-if [ "${1:-}" = "--com-crons" ]; then
-  for c in publicar backup pagespeed criacao; do systemctl enable --now "painel-cron-$c.timer"; done
-fi
+[ "${1:-}" = "--com-publicar" ] && systemctl enable --now painel-cron-publicar.timer
 systemctl --no-pager --lines=0 status painel-r1 | head -3
