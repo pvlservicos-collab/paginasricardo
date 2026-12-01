@@ -8,7 +8,7 @@
 #   continuam como Vercel Cron, com as funções na Vercel.
 set -eu
 RAIZ=/opt/painel-r1
-id painel >/dev/null 2>&1 || useradd --system --home "$RAIZ" --shell /usr/sbin/nologin painel
+id painel >/dev/null 2>&1 || useradd --system --home /var/lib/painel-r1 --shell /usr/sbin/nologin painel
 mkdir -p /var/lib/painel-r1 && chown painel:painel /var/lib/painel-r1
 if [ ! -d "$RAIZ/.git" ]; then
   mkdir -p "$RAIZ" && chown painel:painel "$RAIZ"
