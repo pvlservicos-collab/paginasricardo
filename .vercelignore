@@ -1,1 +1,3 @@
 rgv-emails
+# MCP roda na VPS (sem o limite de 4,5 MB da Vercel); a Vercel só repassa /api/mcp (vercel.json)
+api/mcp.js

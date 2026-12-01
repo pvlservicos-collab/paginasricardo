@@ -414,6 +414,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/mcp",
+      "destination": "https://srv2157937.hstgr.cloud/api/mcp"
+    },
+    {
       "source": "/google63d6d6cbd77d13a4(\\.html)?",
       "destination": "/api/google-verificacao"
     },

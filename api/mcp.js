@@ -1,5 +1,7 @@
 // Conector do Claude (servidor MCP, transporte "Streamable HTTP" sem estado).
 // Endereço para colar no Claude: https://<este-site>/api/mcp
+// Desde 01/12/2026 roda na VPS (vps/servidor.mjs): a Vercel só repassa (vercel.json) e não tem esta função (.vercelignore),
+// porque ela recusa pedidos acima de 4,5 MB e páginas maiores não subiam. O login (OAuth) continua nas funções da Vercel.
 // Login: OAuth (o Claude abre a tela /api/oauth/autorizar). Cada ferramenta age como o usuário que conectou,
 // com as mesmas permissões e regras do painel, e tudo vai para o registro de eventos.
 import { usuarioDoToken, origemDe } from '../lib/oauth.mjs';
@@ -103,7 +105,7 @@ function ferramentas(cfg, hostAtual) {
       description: 'Guarda uma imagem no nosso app e devolve o link para usar no HTML. Envie o endereço da imagem (url) ou o conteúdo em base64.',
       inputSchema: { type: 'object', properties: {
         url: { type: 'string', description: 'Endereço https da imagem.' },
-        base64: { type: 'string', description: 'Imagem em base64 (até ~3 MB).' },
+        base64: { type: 'string', description: 'Imagem em base64 (até ~25 MB).' },
         nome: { type: 'string', description: 'Nome do arquivo (opcional).' },
       }, additionalProperties: false },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true } },
@@ -217,7 +219,7 @@ async function executar(nome, a, ctx) {
       if (a.url) buf = await baixarImagem(String(a.url)).catch((e) => { throw aviso(`Não consegui baixar a imagem: ${e.message}.`); });
       else if (a.base64) {
         const b = String(a.base64).replace(/^data:[^,]+,/, '');
-        if (b.length > 4.5 * 1024 * 1024) throw aviso('Imagem grande demais (máx. ~3 MB em base64).');
+        if (b.length > 34 * 1024 * 1024) throw aviso('Imagem grande demais (máx. ~25 MB em base64).');
         buf = Buffer.from(b, 'base64');
       } else throw aviso('Envie url ou base64.');
       const nome = a.nome || (a.url ? decodeURIComponent(new URL(a.url).pathname.split('/').pop() || '') : '') || 'imagem';
@@ -293,7 +295,8 @@ export async function POST(request) {
   const usuario = m ? (await usuarioDoToken(m[1]).catch(() => null)) || (await usuarioDaChave(m[1]).catch(() => null)) : null;
   if (!usuario || usuario.papel === 'trafego') return naoAutorizado(request);
   const texto = await request.text();
-  if (texto.length > 4.4 * 1024 * 1024) return new Response(JSON.stringify(rpcErro(null, -32600, 'Pedido grande demais (máx. ~4 MB).')), { status: 413, headers: { 'Content-Type': 'application/json' } });
+  // roda na VPS (vercel.json repassa /api/mcp; .vercelignore tira a função da Vercel, que barra pedidos acima de 4,5 MB)
+  if (texto.length > 60 * 1024 * 1024) return new Response(JSON.stringify(rpcErro(null, -32600, 'Pedido grande demais (máx. ~60 MB).')), { status: 413, headers: { 'Content-Type': 'application/json' } });
   let corpo;
   try { corpo = JSON.parse(texto); } catch { return new Response(JSON.stringify(rpcErro(null, -32700, 'JSON inválido.')), { status: 400, headers: { 'Content-Type': 'application/json' } }); }
   let cfgPromessa = null;
