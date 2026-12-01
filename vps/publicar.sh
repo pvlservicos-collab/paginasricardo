@@ -36,6 +36,10 @@ EOT
   URL=$(vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN" 2>"$ESTADO/vercel-deploy.log") || { tail -20 "$ESTADO/vercel-deploy.log"; exit 1; }
   echo "$URL" | tail -1
   cd "$RAIZ"
+elif [ -z "${PUBLICAR_SO_VPS:-}" ]; then
+  # sem token da Vercel, o que está no ar continua sendo o que a Vercel tem: não marca "publicado"
+  echo "[$(date -u +%FT%TZ)] dist da VPS atualizado (sem VERCEL_TOKEN: nada enviado à Vercel)"
+  exit 0
 fi
 
 VERCEL_ENV=production node -e "import('./lib/publicacao.mjs').then(m=>m.marcarGerado(new Date(process.argv[1]))).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1)})" "$INICIO"
