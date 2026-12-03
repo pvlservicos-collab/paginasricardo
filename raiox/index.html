@@ -510,14 +510,14 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
       <div class="kpis so-curto">
         <div class="card kpi"><div class="k">Economia por ano</div><div class="v" id="kEco2">R$ 0</div><div class="d">somando todas as empresas</div></div>
         <div class="card kpi"><div class="k">Recuperável</div><div class="v" id="kRec2">R$ 0</div><div class="d">pago a mais nos últimos anos</div></div>
-        <div class="card kpi"><div class="k">Qualificados</div><div class="v" id="kQ2">0</div><div class="d"><em id="kQp2">0%</em> faturam R$ 200 mil+/mês</div></div>
+        <div class="card kpi"><div class="k">Qualificados</div><div class="v" id="kQ2">0</div><div class="d"><em id="kQp2">0%</em> faturam <span class="qualTxt">R$ 200 mil+/mês</span></div></div>
         <div class="card kpi"><div class="k">Pontos por empresa</div><div class="v" id="kOpp2">0</div><div class="d">média encontrada pelo Raio-X</div></div>
       </div>
       <div class="kpis so-engr">
         <div class="card kpi"><div class="k">Nota média da máquina</div><div class="v" id="kMed">0%</div><div class="d">média das 7 engrenagens, de 0 a 100%</div></div>
         <div class="card kpi"><div class="k">Máquinas travando</div><div class="v" id="kTrav">0%</div><div class="d"><em id="kTravN">0</em> com média abaixo de 40% ou 3+ travadas</div></div>
         <div class="card kpi"><div class="k">Engrenagem que mais trava</div><div class="v txt" id="kPior">—</div><div class="d">nota média <em id="kPiorP">0%</em></div></div>
-        <div class="card kpi"><div class="k">Qualificados</div><div class="v" id="kQ3">0</div><div class="d"><em id="kQp3">0%</em> faturam R$ 200 mil+/mês</div></div>
+        <div class="card kpi"><div class="k">Qualificados</div><div class="v" id="kQ3">0</div><div class="d"><em id="kQp3">0%</em> faturam <span class="qualTxt">R$ 200 mil+/mês</span></div></div>
       </div>
       <div class="kpis so-proc">
         <div class="card kpi"><div class="k">Maturidade média</div><div class="v" id="pMat">0%</div><div class="d">processos, autonomia e tempo do dono</div></div>
@@ -591,7 +591,7 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
         <div class="seg periodo">
           <button data-p="hoje">Hoje</button><button data-p="7">7 dias</button><button data-p="30">30 dias</button><button data-p="tudo" class="on">Tudo</button>
         </div>
-        <label class="chk f"><input type="checkbox" id="soQualif"> Faturam R$ 200 mil+/mês</label>
+        <label class="chk f"><input type="checkbox" id="soQualif"> Faturam <span class="qualTxt">R$ 200 mil+/mês</span></label>
         <label class="chk f"><input type="checkbox" id="soWhats"> Com WhatsApp</label>
         <label class="chk"><input type="checkbox" class="semTeste" checked> Esconder testes</label>
       </div>
@@ -628,7 +628,7 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
       </div>
       <div class="kpis">
         <div class="card kpi"><div class="k">Diagnósticos</div><div class="v" id="cN">0</div><div class="d"><em id="c7">0</em> nos últimos 7 dias</div></div>
-        <div class="card kpi"><div class="k">Qualificados</div><div class="v" id="cQ">0</div><div class="d"><em id="cQp">0%</em> faturam R$ 200 mil+/mês</div></div>
+        <div class="card kpi"><div class="k">Qualificados</div><div class="v" id="cQ">0</div><div class="d"><em id="cQp">0%</em> faturam <span class="qualTxt">R$ 200 mil+/mês</span></div></div>
         <div class="card kpi so-proc"><div class="k">Maturidade dos qualificados</div><div class="v" id="cMatQ">0%</div><div class="d">nos demais: <em id="cMatO">0%</em></div></div>
         <div class="card kpi so-engr"><div class="k">Nota dos qualificados</div><div class="v" id="cQn">0%</div><div class="d">nos demais: <em id="cQo">0%</em></div></div>
         <div class="card kpi no-engr"><div class="k">Identificado nos qualificados</div><div class="v" id="cQv">R$ 0</div><div class="d">média <em id="cQm">R$ 0</em> por empresa</div></div>
@@ -664,12 +664,12 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
         <div class="card c6 so-proc"><h3>Maturidade por tamanho do time <small>0 a 100%</small></h3><div class="barras" id="mCol"></div></div>
         <div class="card c6 so-engr"><h3>Nota da máquina por empresa <small>empresas</small></h3><div class="barras" id="bNota"></div></div>
         <div class="card c6 no-engr"><h3>Valor identificado por empresa <small>empresas</small></h3><div class="barras" id="bValor"></div></div>
-        <div class="card c6 so-ce"><h3>Qualificados por funcionários <small>R$ 200 mil+/mês</small></h3><div class="barras" id="bFuncQ"></div></div>
+        <div class="card c6 so-ce"><h3>Qualificados por funcionários <small class="qualTxt">R$ 200 mil+/mês</small></h3><div class="barras" id="bFuncQ"></div></div>
         <div class="card c6 so-trib"><h3>Carga tributária declarada <small>% do faturamento</small></h3><div class="barras" id="bCarga"></div></div>
         <div class="card c6 so-engr"><h3>Nota média por faturamento <small>0 a 100%</small></h3><div class="barras" id="bNotaFat"></div></div>
         <div class="card c6 so-engr"><h3>Nota média por cargo <small>0 a 100%</small></h3><div class="barras" id="bNotaCargo"></div></div>
         <div class="card c6 no-engr"><h3>Setores com maior valor médio <small>R$ por empresa</small></h3><div class="barras" id="bSetMed"></div></div>
-        <div class="card c6 no-engr"><h3>Qualificados por regime <small>R$ 200 mil+/mês</small></h3><div class="barras" id="bRegQ"></div></div>
+        <div class="card c6 no-engr"><h3>Qualificados por regime <small class="qualTxt">R$ 200 mil+/mês</small></h3><div class="barras" id="bRegQ"></div></div>
         <div class="card c6"><h3>Horário do diagnóstico <small>Brasília</small></h3><div class="barras" id="bHora"></div></div>
         <div class="card c6"><h3>Dia da semana <small>diagnósticos</small></h3><div class="barras" id="bDia"></div></div>
       </div>

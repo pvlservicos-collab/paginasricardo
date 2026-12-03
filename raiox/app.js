@@ -463,8 +463,10 @@
   }
 
   // ---------- métricas (admin) ----------
-  const QUALIF = 200000; // faturamento/mês do público da reunião
-  const ehQualif = e => fatNum(e) >= QUALIF;
+  // faturamento/mês do público da reunião (Tributário Raio-X qualifica a partir de R$ 100 mil)
+  const QUALIF = () => projeto === 'tributario-raiox' ? 100000 : 200000;
+  const qualifTxt = () => 'R$ ' + QUALIF() / 1000 + ' mil+/mês';
+  const ehQualif = e => fatNum(e) >= QUALIF();
   const temWhats = e => ((e.lead || {}).telefone || '').replace(/\D/g, '').length >= 10;
   const tipQtd = (N) => l => `<b>${esc(l.n)}</b><br>${l.v} empresa${l.v === 1 ? '' : 's'} · ${pct(l.v, N)}%`;
   function metricas(L){
@@ -481,7 +483,7 @@
     $('#cOpp2').textContent = (N ? L.reduce((s, e) => s + (e.res.nOpps || 0), 0) / N : 0).toFixed(1).replace('.', ',');
     $('#cF10').textContent = pct(L.filter(e => funcNum(e.perfil.funcionarios) >= 10).length, N) + '%';
     barras($('#bFuncQ'), FUNC2.map(([v, n]) => { const x = L.filter(e => e.perfil.funcionarios === v); return {n, v: pct(x.filter(ehQualif).length, x.length), q: x.length, ql: x.filter(ehQualif).length}; }).filter(l => l.q),
-      {fmt: v => v + '%', tipFn: l => `<b>${esc(l.n)}</b><br>${l.ql} de ${l.q} faturam R$ 200 mil+/mês`});
+      {fmt: v => v + '%', tipFn: l => `<b>${esc(l.n)}</b><br>${l.ql} de ${l.q} faturam ${qualifTxt()}`});
     const porFaixa = (el, faixas, valor) => barras($(el), N ? faixas.map(([lim, n]) => ({n, v: 0, lim})).map((f, i, arr) => {
         f.v = L.filter(e => { const x = valor(e); return x != null && x <= f.lim && (i === 0 || x > arr[i - 1].lim); }).length; return f; }) : [],
       {neutra: true, tipFn: tipQtd(N)});
@@ -491,7 +493,7 @@
     barras($('#bSetMed'), [...set.values()].map(o => ({...o, v: o.s / o.q})).sort((a, b) => b.v - a.v).slice(0, 8),
       {fmt: curto, tipFn: l => `<b>${esc(l.n)}</b><br>${l.q} empresa${l.q === 1 ? '' : 's'}<br>média ${curto(l.v)} · total ${curto(l.s)}`});
     barras($('#bRegQ'), Object.entries(REG2).map(([k, n]) => { const x = L.filter(e => e.perfil.regime === k); return {n, v: pct(x.filter(ehQualif).length, x.length), q: x.length, ql: x.filter(ehQualif).length}; }).filter(l => l.q),
-      {fmt: v => v + '%', tipFn: l => `<b>${esc(l.n)}</b><br>${l.ql} de ${l.q} faturam R$ 200 mil+/mês`});
+      {fmt: v => v + '%', tipFn: l => `<b>${esc(l.n)}</b><br>${l.ql} de ${l.q} faturam ${qualifTxt()}`});
     $('#cQ').textContent = Q.length.toLocaleString('pt-BR');
     $('#cQp').textContent = pct(Q.length, N) + '%';
     $('#cQv').textContent = curto(vQ);
@@ -865,6 +867,7 @@
     document.body.classList.toggle('f-completo', !['curto', 'engrenagens', 'processos'].includes(p.formato));
     $('#ordemValor').textContent = p.formato === 'engrenagens' ? 'Máquina mais travada' : p.formato === 'processos' ? 'Menor maturidade' : 'Maior valor identificado';
     $('#projNome').textContent = p.nome;
+    $$('.qualTxt').forEach(el => el.textContent = qualifTxt());
     $('#pill').textContent = p.nome + ' · ao vivo';
     document.title = 'Resultômetro | ' + p.nome;
     $('#projMenu').innerHTML = '<small class="t">Dashboards</small>' + PROJS.map(x =>
