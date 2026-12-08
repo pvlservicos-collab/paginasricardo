@@ -1,11 +1,11 @@
 #!/bin/sh
-# Instala (ou refaz) o painel na VPS. Rodar como root:  sh /opt/painel-r1/vps/instalar.sh [--com-publicar]
+# Instala (ou refaz) o painel na VPS. Rodar como root:  sh /opt/painel-r1/vps/instalar.sh [--virada]
 # - usuário Linux "painel" (sem root), código em /opt/painel-r1 (clone do GitHub, repositório público)
-# - variáveis em /etc/painel-r1/env (as não sensíveis da Vercel + as da VPS; root:painel 640)
-# - serviço painel-r1 (vps/servidor.mjs na porta 3020, só localhost): servidor de reserva e quem roda a publicação em lote
-# - timer painel-atualizar (git a cada 2 min) e, com --com-publicar, o timer da publicação em lote (antes um Vercel Cron).
-#   Só ligar quando o cron /api/publicar sair do vercel.json (senão os dois disparam). Backup, PageSpeed e criativos
-#   continuam como Vercel Cron, com as funções na Vercel.
+# - variáveis em /etc/painel-r1/env (todas as da Vercel + as da VPS + VERCEL_TOKEN; root:painel 640)
+# - serviço painel-r1 (vps/servidor.mjs na porta 3020, só localhost): roda a pasta api/ e a publicação em lote
+# - timer painel-atualizar (git a cada 2 min, no lugar do deploy por push)
+# - com --virada: os timers que eram Vercel Cron (publicação, backup, PageSpeed, criativos) e o nginx de
+#   srv2157937.hstgr.cloud repassando tudo para o servidor (a Vercel manda para lá o que não é arquivo estático).
 set -eu
 RAIZ=/opt/painel-r1
 id painel >/dev/null 2>&1 || useradd --system --home /var/lib/painel-r1 --shell /usr/sbin/nologin painel
@@ -61,7 +61,7 @@ OnUnitActiveSec=2min
 WantedBy=timers.target
 EOT
 
-# publicação em lote (era o Vercel Cron de /api/publicar; horário em UTC)
+# o que era Vercel Cron (horários em UTC, como no vercel.json antigo)
 cron() { # nome, OnCalendar, caminho
   cat > "/etc/systemd/system/painel-cron-$1.service" <<EOT
 [Unit]
@@ -83,8 +83,20 @@ WantedBy=timers.target
 EOT
 }
 cron publicar '*-*-* *:*:00 UTC' '/api/publicar'
+cron backup '*-*-* 03:00:00 UTC' '/api/backup'
+cron pagespeed 'Mon *-*-* 09:00:00 UTC' '/api/pagespeed?cron=1'
+cron criativos '*-*-* *:00/15:00 UTC' '/api/criacao/sincronizar'
 
 systemctl daemon-reload
 systemctl enable --now painel-r1 painel-atualizar.timer
-[ "${1:-}" = "--com-publicar" ] && systemctl enable --now painel-cron-publicar.timer
+if [ "${1:-}" = "--virada" ]; then
+  systemctl enable --now painel-cron-publicar.timer painel-cron-backup.timer painel-cron-pagespeed.timer painel-cron-criativos.timer
+  # nginx: tudo o que a Vercel repassa vai para o servidor do painel (antes só /api/mcp; o criadordechat segue na 3010)
+  N=/etc/nginx/sites-enabled/criadordechat
+  if grep -q 'location / { return 404; }' "$N"; then
+    cp -a "$N" "/root/nginx-criadordechat.antes-virada"
+    sed -i 's#location / { return 404; }#location / { proxy_pass http://127.0.0.1:3020; include /etc/nginx/painel-r1-proxy.conf; }#' "$N"
+    nginx -t && systemctl reload nginx
+  fi
+fi
 systemctl --no-pager --lines=0 status painel-r1 | head -3

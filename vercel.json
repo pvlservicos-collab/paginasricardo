@@ -508,22 +508,7 @@
       "destination": "/api/servir?caminho=:caminho"
     }
   ],
-  "crons": [
-    {
-      "path": "/api/pagespeed?cron=1",
-      "schedule": "0 9 * * 1"
-    },
-    {
-      "path": "/api/publicar",
-      "schedule": "* * * * *"
-    },
-    {
-      "path": "/api/backup",
-      "schedule": "0 3 * * *"
-    },
-    {
-      "path": "/api/criacao/sincronizar",
-      "schedule": "*/15 * * * *"
-    }
-  ]
+  "git": {
+    "deploymentEnabled": false
+  }
 }

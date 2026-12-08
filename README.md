@@ -61,23 +61,27 @@ vercel.json
 O projeto na Vercel é o **paginasricardo**, ligado a este repositório e ao banco Neon (Vercel → Storage).
 Cada `git push` na `main` publica o código do painel. As páginas em si **não** dependem de deploy: ficam no banco.
 
-### Build na VPS (dez/2026): a Vercel não roda build
+### Tudo na VPS (dez/2026): a Vercel só entrega os estáticos e repassa
 
-O DNS continua na Vercel e as **funções e os crons continuam lá** (com as variáveis de lá, inclusive as sensíveis).
-Só o build, o item mais caro da conta (US$ 13 em nov/2026), sai da Vercel e vai para a VPS do banco (`/opt/painel-r1`, usuário `painel`):
+O DNS continua na Vercel (não dá para mudar), mas ela não roda build, função nem cron. Tudo isso fica na VPS do banco
+(`/opt/painel-r1`, usuário `painel`). A Vercel guarda só o `dist/` (painéis + páginas estáticas, entregues pela CDN, o que
+mantém a nota do PageSpeed) e repassa `/api/*` e o resto dinâmico para `https://srv2157937.hstgr.cloud` (nginx → servidor do painel).
 
-- **`vps/publicar.sh`**: com `VERCEL_TOKEN` em `/etc/painel-r1/env`, roda `vercel build` na VPS (painéis + 1.272 páginas estáticas
-  lidas do banco + as 45 funções empacotadas, ~50 s) e `vercel deploy --prebuilt --prod`. Só marca "no ar" depois do deploy.
-  Sem token, só atualiza o `dist/` local. O painel dispara pela publicação em lote (`PUBLICAR_LOCAL=1` → timer `painel-cron-publicar`).
+- **`vps/publicar.sh`**: gera o `dist/` na VPS (páginas lidas do banco) e, com `VERCEL_TOKEN` em `/etc/painel-r1/env`, manda para a
+  Vercel só o `dist/` + o `vercel.json` fino (`vps/vercel-fino.mjs`: sem funções, sem crons, `/api/*` → VPS) com
+  `vercel build` + `vercel deploy --prebuilt --prod`. Depois apaga os deploys antigos (`vps/faxina-vercel.mjs`, ficam 10).
+  O painel dispara pela publicação em lote (`PUBLICAR_LOCAL=1` → timer `painel-cron-publicar`).
 - **`vps/atualizar.sh`** (timer `painel-atualizar`, 2 min): puxa a `main`, reinstala dependências se o lock mudou, reinicia e publica.
-  É o que substitui o deploy por `git push`.
-- **`vps/servidor.mjs`** (serviço `painel-r1`, só em 127.0.0.1:3020): aplica este `vercel.json` e roda a pasta `api/`.
-  Serve para a publicação em lote da VPS e de reserva (se um dia o DNS for direto para a VPS). Não fica exposto na internet.
-- Variáveis em `/etc/painel-r1/env` (root:painel 640): as não sensíveis da Vercel + `BANCO_URL` da VPS + `VERCEL_TOKEN`.
+  É o que substitui o deploy por `git push` (o `vercel.json` tem `git.deploymentEnabled: false`).
+- **`vps/servidor.mjs`** (serviço `painel-r1`, 127.0.0.1:3020, exposto pelo nginx de srv2157937.hstgr.cloud): aplica este
+  `vercel.json` e roda a pasta `api/`, sem limite de tempo nem de tamanho de envio.
+- **Crons** (timers systemd, `vps/cron.sh`): publicação (1 min), backup (03:00 UTC), PageSpeed (segunda 09:00 UTC), criativos (15 min).
+- Variáveis em `/etc/painel-r1/env` (root:painel 640): as da Vercel + `BANCO_URL` da VPS + `VERCEL_TOKEN`. Variável nova vai para lá
+  (`systemctl restart painel-r1`), não para a Vercel.
 
-**Virada** (com o token lá): neste `vercel.json`, pôr `"git": {"deploymentEnabled": false}` e tirar o cron `/api/publicar`; dar push
-(a Vercel não builda esse commit e a VPS publica sozinha em ~3 min); `sh /opt/painel-r1/vps/instalar.sh --com-publicar`.
-**Voltar:** reverter esse commit do `vercel.json`, promover um deploy anterior na Vercel e `systemctl disable --now painel-cron-publicar.timer`.
+**Instalar/refazer:** `sh /opt/painel-r1/vps/instalar.sh --virada` (timers + nginx).
+**Voltar para a Vercel:** reverter o commit da virada (volta `crons` e tira `git.deploymentEnabled`), dar push com um deploy
+pela Vercel (`vercel deploy --prod` a partir da `main`), e `systemctl disable --now painel-cron-{publicar,backup,pagespeed,criativos}.timer`.
 
 ## Usuários e segurança
 
@@ -96,7 +100,7 @@ Só o build, o item mais caro da conta (US$ 13 em nov/2026), sai da Vercel e vai
 - Prévias de páginas rodam isoladas (sandbox): o código colado não acessa o painel nem a sessão.
 - Tudo que muda fica registrado na tabela `eventos` (quem, quando, IP) e no log da Vercel; erros têm um código para achar no log.
 - Backup: o Neon guarda o histórico do banco e permite restaurar para um ponto anterior (console do Neon → Restore).
-- Backup próprio (`lib/backup.mjs`, cron `/api/backup` todo dia às 00:00 de Brasília): banco inteiro (páginas, configurações, e-mails, leads, usuários, eventos) comprimido e criptografado (AES-256-GCM, variável `BACKUP_KEY`) no Vercel Blob, em `backups-db/`. Ficam o diário de hoje e o de ontem, e um mensal por mês (últimos 12). Sem a `BACKUP_KEY` o backup não roda e o arquivo não abre: guarde uma cópia dela fora da Vercel. Ler ou restaurar: `node scripts/backup.mjs listar | baixar | restaurar`.
+- Backup próprio (`lib/backup.mjs`, timer `/api/backup` na VPS todo dia às 00:00 de Brasília): banco inteiro (páginas, configurações, e-mails, leads, usuários, eventos) comprimido e criptografado (AES-256-GCM, variável `BACKUP_KEY`) no Vercel Blob, em `backups-db/`. Ficam o diário de hoje e o de ontem, e um mensal por mês (últimos 12). Sem a `BACKUP_KEY` o backup não roda e o arquivo não abre: guarde uma cópia dela fora da Vercel. Ler ou restaurar: `node scripts/backup.mjs listar | baixar | restaurar`.
 - O mesmo cron faz a faxina: apaga sessões, tentativas e tokens vencidos e pedaços de vídeo esquecidos da Fábrica.
 - O cadastro de conectores (`/api/oauth/registrar`) aceita no máximo 20 por hora por IP.
 
