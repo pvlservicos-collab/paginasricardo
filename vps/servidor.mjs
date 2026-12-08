@@ -135,17 +135,39 @@ async function rodarFuncao(req, res, urlInterna, ctx, cabecalhos) {
     method: metodo, headers,
     body: SEM_CORPO.has(metodo) ? undefined : Readable.toWeb(req), duplex: 'half',
   });
+  // Conexão viva: a Vercel corta o repasse se a VPS não mandar o 1º byte em 120 s. Nas rotas de MANTER_VIVA (Gemini da
+  // Fábrica, até 4 min), depois de 100 s a resposta sai como 200 JSON com espaços a cada 20 s (JSON aceita espaço antes)
+  // e "x-manter-viva: 1"; o status real vai no corpo ({"erro": ...}) e a tela da Fábrica confere isso.
+  let vivo = null;
+  if (MANTER_VIVA.has(u.pathname.replace(/\/+$/, ''))) {
+    vivo = setTimeout(() => {
+      if (res.headersSent) return;
+      res.writeHead(200, { ...cabecalhos, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Manter-Viva': '1' });
+      res.write(' ');
+      vivo = setInterval(() => res.write(' '), 20000);
+    }, Number(process.env.MANTER_VIVA_MS) || 100000);
+  }
   let resposta;
   try {
     resposta = await fn(request);
   } catch (e) {
     console.error(JSON.stringify({ tipo: 'erro', onde: 'servidor-vps', rota: u.pathname, msg: e.message, pilha: String(e.stack || '').slice(0, 600) }));
     if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json', ...cabecalhos }).end('{"erro":"Erro inesperado."}');
+    else res.end('{"erro":"Erro inesperado."}');
     return;
+  } finally {
+    clearTimeout(vivo); clearInterval(vivo);
   }
   if (!(resposta instanceof Response)) resposta = new Response(resposta == null ? null : String(resposta));
+  if (res.headersSent) { // já em conexão viva: só o corpo (com "erro" se não deu certo)
+    let corpo = await resposta.text().catch(() => '');
+    if (!resposta.ok && !/"erro"/.test(corpo)) corpo = JSON.stringify({ erro: `Erro ${resposta.status}` });
+    res.end(corpo);
+    return;
+  }
   enviarResposta(req, res, resposta, cabecalhos);
 }
+const MANTER_VIVA = new Set((process.env.MANTER_VIVA || '/api/fabrica').split(','));
 
 function enviarResposta(req, res, resposta, cabecalhos, { tirar = [] } = {}) {
   const h = {};

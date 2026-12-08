@@ -12,6 +12,8 @@ async function api(acao, body, extra = '') {
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) { semLogin(); throw new Error('Faça login no painel para continuar.'); }
   if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  // chamada longa na VPS (vps/servidor.mjs): sai como 200 e o erro, se houver, vem no corpo
+  if (r.headers.get('x-manter-viva') && j.erro) throw new Error(j.erro);
   return j;
 }
 function semLogin() {
