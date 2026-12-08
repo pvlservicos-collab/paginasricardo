@@ -24,7 +24,9 @@ for (let ate = '', i = 0; i < 50; i++) {
 }
 todos.sort((a, b) => b.created - a.created);
 const prontos = todos.filter((d) => d.state === 'READY' && d.target === 'production');
-const ficam = new Set([...prontos.slice(0, MANTER).map((d) => d.uid), ...noAr]);
+// VERCEL_DEPLOYS_FIXOS (ids separados por vírgula): nunca saem (ex.: o último deploy de antes da virada, para voltar)
+const fixos = String(process.env.VERCEL_DEPLOYS_FIXOS || '').split(',').map((s) => s.trim()).filter(Boolean);
+const ficam = new Set([...prontos.slice(0, MANTER).map((d) => d.uid), ...noAr, ...fixos]);
 const saem = todos.filter((d) => !ficam.has(d.uid) && ['READY', 'ERROR', 'CANCELED'].includes(d.state));
 if (!noAr.size && saem.length) { console.error('não achei o deploy que está no ar; não apago nada'); process.exit(1); }
 
