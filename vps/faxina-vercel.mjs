@@ -30,9 +30,19 @@ const ficam = new Set([...prontos.slice(0, MANTER).map((d) => d.uid), ...noAr, .
 const saem = todos.filter((d) => !ficam.has(d.uid) && ['READY', 'ERROR', 'CANCELED'].includes(d.state));
 if (!noAr.size && saem.length) { console.error('não achei o deploy que está no ar; não apago nada'); process.exit(1); }
 
+// A Vercel limita as exclusões (429). Sem --esperar: para e o resto sai na próxima publicação (não segura o flock do publicar.sh).
+// Com --esperar: aguarda a liberação (x-ratelimit-reset / retry-after) e continua.
+const ESPERAR = process.argv.includes('--esperar');
 let apagados = 0;
-for (const d of saem) {
+for (let i = 0; i < saem.length; i++) {
+  const d = saem[i];
   const r = await api(`/v13/deployments/${d.uid}`, { method: 'DELETE' });
-  if (r.ok) apagados++; else console.error('não apagou', d.uid, r.status);
+  if (r.ok) { apagados++; continue; }
+  if (r.status !== 429) { console.error('não apagou', d.uid, r.status); continue; }
+  if (!ESPERAR) { console.error(`limite da Vercel (429): ${saem.length - i} ficam para a próxima`); break; }
+  const reset = r.headers.get('x-ratelimit-reset') ? Number(r.headers.get('x-ratelimit-reset')) * 1000 - Date.now() : NaN;
+  const espera = Math.min(Math.max(reset || Number(r.headers.get('retry-after')) * 1000 || 60000, 5000), 15 * 60000);
+  await new Promise((ok) => setTimeout(ok, espera));
+  i--;
 }
 console.log(JSON.stringify({ tipo: 'faxina-vercel', total: todos.length, ficaram: todos.length - apagados, apagados }));
