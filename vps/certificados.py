@@ -149,7 +149,7 @@ def servico():
                 if acme is None:
                     acme, chave = conectar()
                 p = pedidos.get(h)
-                if p is None or p['vence'] - agora() < datetime.timedelta(hours=1):
+                if p is None or p['vence'] < agora():
                     p = pedidos[h] = novo_pedido(acme, chave, h); mudou = True
                 como = None
                 if p['valido']:

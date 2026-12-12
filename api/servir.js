@@ -81,7 +81,7 @@ async function entregar(p, cfg, request, url, caminho, apelido = false) {
   if (!p.lab && hostCerto && hostAtual && hostCerto !== hostAtual && !local && !url.searchParams.has('r1previa') && await dominioNoAr(hostCerto)) {
     const destino = new URL(`https://${hostCerto}/${caminho}`);
     url.searchParams.forEach((v, k) => { if (k !== 'caminho') destino.searchParams.append(k, v); });
-    return new Response(null, { status: 308, headers: { Location: destino.href, 'Cache-Control': 'public, max-age=0', 'Vercel-CDN-Cache-Control': 'max-age=60' } });
+    return new Response(null, { status: 308, headers: { Location: destino.href, 'Cache-Control': 'public, max-age=0', 'Vercel-CDN-Cache-Control': 'no-store' } }); // sem cache: na Vercel ele é um só para todos os domínios e o redirecionamento de um virava loop no outro
   }
   if (!p.ativa) return resposta(p.redirecionarInativaPara ? documentoRedirecionamento(p.redirecionarInativaPara, p.titulo) : documentoInativo(p.titulo));
   const h = await html(p.arquivo);

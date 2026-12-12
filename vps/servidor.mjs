@@ -90,7 +90,7 @@ async function acharArquivo(caminho) {
 function servirArquivo(req, res, { p, s, f }, cabecalhos, status = 200) {
   const ext = path.extname(p).slice(1).toLowerCase();
   const etag = `W/"${s.size.toString(16)}-${Math.floor(s.mtimeMs).toString(16)}"`;
-  const h = { 'Content-Type': TIPOS[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate', ETag: etag,
+  const h = { 'Content-Type': TIPOS[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Access-Control-Allow-Origin': '*', ETag: etag,
     'Last-Modified': s.mtime.toUTCString(), ...cabecalhos };
   if (status === 200 && req.headers['if-none-match'] === etag) { f.close().catch(() => {}); res.writeHead(304, h); res.end(); return; }
   res.writeHead(status, { ...h, 'Content-Length': s.size });
