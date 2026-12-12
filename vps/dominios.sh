@@ -110,7 +110,7 @@ EOT
 } > /etc/nginx/painel-cloudflare.conf
 {
   echo "# Gerado por /opt/painel-r1/vps/dominios.sh (lista em vps/dominios.txt); não editar à mão"
-  echo "upstream painel_r1 { server 127.0.0.1:3020 max_fails=1 fail_timeout=2s; server 127.0.0.1:3021 backup; keepalive 16; }"
+  echo "upstream painel_r1 { server 127.0.0.1:3020 max_fails=0; server 127.0.0.1:3021 max_fails=0 backup; keepalive 16; }"
   echo "server {"
   echo "    listen 80; listen [::]:80;"
   echo "    server_name $(echo $DOMINIOS);"

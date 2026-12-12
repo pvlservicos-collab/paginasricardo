@@ -23,6 +23,7 @@ for P in painel-r1:3020 painel-r1-reserva:3021; do
     I=$((I+1)); [ "$I" -lt 30 ] || { echo "${P%:*} não respondeu depois de reiniciar; parei"; exit 1; }
     sleep 1
   done
+  sleep 3
 done
 echo "atualizado: $LOCAL -> $REMOTO"
 runuser -u "$USUARIO" -- /bin/sh "$RAIZ/vps/publicar.sh"
