@@ -76,6 +76,11 @@ mantém a nota do PageSpeed) e repassa `/api/*` e o resto dinâmico para `https:
 - **`vps/servidor.mjs`** (serviço `painel-r1`, 127.0.0.1:3020, exposto pelo nginx de srv2157937.hstgr.cloud): aplica este
   `vercel.json` e roda a pasta `api/`, sem limite de tempo nem de tamanho de envio.
 - **Crons** (timers systemd, `vps/cron.sh`): publicação (1 min), backup (03:00 UTC), PageSpeed (segunda 09:00 UTC), criativos (15 min).
+- **Domínio direto na VPS (sem a Vercel na frente), pronto desde 12/12/2026:** `vps/dominios.txt` é a lista e `sh /opt/painel-r1/vps/dominios.sh` (root)
+  monta tudo: nginx por domínio, instância reserva na 3021 (reinício sem pausa), cópia do `/wp-content/` em `/var/lib/painel-r1/blob`
+  (timer `painel-imagens`, 10 min) e o HTTPS (`vps/certificados.py`, serviço `painel-certificados`), que emite antes da virada por TXT
+  ou sozinho quando o domínio passa a chegar na VPS. Situação: `python3 /opt/painel-r1/vps/certificados.py situacao`.
+  Os envios de imagem, a Fábrica e o backup ainda gravam no Vercel Blob: não cancelar a Vercel antes de trocar isso.
 - Variáveis em `/etc/painel-r1/env` (root:painel 640): as da Vercel + `BANCO_URL` da VPS + `VERCEL_TOKEN`. Variável nova vai para lá
   (`systemctl restart painel-r1`), não para a Vercel.
 

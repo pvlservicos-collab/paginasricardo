@@ -81,7 +81,9 @@ def perguntar(nome, tipo, h, quantos=2):
 
 
 def chega_aqui(h, token, esperado):
-    for ips in perguntar(h, 'A', h):
+    for ips, alvo in zip(perguntar(h, 'A', h), perguntar(h, 'CNAME', h)):
+        if not ips and alvo and 'vercel' not in alvo[0]:  # CNAME para o nome da VPS
+            ips = [x.address for x in dns.resolver.resolve(alvo[0], 'A')]
         if not ips:
             return False  # ainda é CNAME para a Vercel
         c = http.client.HTTPConnection(ips[0], 80, timeout=5)
