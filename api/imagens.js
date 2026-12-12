@@ -1,8 +1,8 @@
 // Imagens do site, guardadas no Vercel Blob em wp-content/uploads/ e entregues em /wp-content/uploads/...
 // GET lista · POST sobe uma imagem (corpo = o arquivo) · DELETE apaga (só admin e só se nenhuma página usa).
-import { list, del } from '@vercel/blob';
+import { list, del, temDeposito } from '../lib/deposito.mjs';
 import { protegido, json, erro, auditar, carregarConfig } from '../lib/servidor.mjs';
-import { TOKEN_BLOB, lerArquivos, sql, usandoBanco } from '../lib/store.mjs';
+import { lerArquivos, sql, usandoBanco } from '../lib/store.mjs';
 import { PASTA_PAGINAS } from '../lib/core.mjs';
 import { PASTA_IMAGENS, listarImagens, salvarImagem } from '../lib/imagens.mjs';
 
@@ -10,12 +10,12 @@ const LIMITE = 4 * 1024 * 1024; // limite do corpo das funções da Vercel (~4,5
 const MAX_POR_HORA = 300;
 
 export const GET = protegido(async () => {
-  if (!TOKEN_BLOB) return erro('Conecte um Vercel Blob ao projeto.', 503);
+  if (!temDeposito) return erro('Sem lugar para guardar arquivos no servidor.', 503);
   return json({ imagens: await listarImagens() });
 });
 
 export const POST = protegido(async (request, url, usuario) => {
-  if (!TOKEN_BLOB) return erro('Conecte um Vercel Blob ao projeto.', 503);
+  if (!temDeposito) return erro('Sem lugar para guardar arquivos no servidor.', 503);
   if (!/^image\//i.test(request.headers.get('content-type') || '')) return erro('Envie uma imagem.', 415);
   if (Number(request.headers.get('content-length') || 0) > LIMITE) return erro('Imagem grande demais (máx. 4 MB).', 413);
   if (usandoBanco) {
@@ -38,9 +38,9 @@ export const DELETE = protegido(async (request, url, usuario) => {
   const htmls = await lerArquivos(cfg.paginas.map((p) => `${PASTA_PAGINAS}/${p.arquivo}`));
   const usa = cfg.paginas.filter((p, i) => (htmls[i] || '').includes(nome));
   if (usa.length) return erro(`Imagem em uso em ${usa.map((p) => '/' + p.url).join(', ')}. Tire da página antes de apagar.`, 409);
-  const [b] = (await list({ prefix: PASTA_IMAGENS + nome, limit: 5, token: TOKEN_BLOB })).blobs.filter((x) => x.pathname === PASTA_IMAGENS + nome);
+  const [b] = (await list({ prefix: PASTA_IMAGENS + nome, limit: 5 })).blobs.filter((x) => x.pathname === PASTA_IMAGENS + nome);
   if (!b) return erro('Imagem não encontrada.', 404);
-  await del(b.url, { token: TOKEN_BLOB });
+  await del(b.url);
   await auditar(usuario, 'imagem_apagada', { caminho: b.pathname }, request);
   return json({ ok: true });
 }, { admin: true });

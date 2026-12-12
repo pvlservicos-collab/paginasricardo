@@ -6,9 +6,9 @@
 // Resposta: { l, mo } — endereços públicos para os campos l e mo da lista:
 //   l  = 140x140, fundo branco;   mo = monocromático cinza-claro em fundo transparente, 96 px de altura.
 // Os arquivos ficam no Vercel Blob em wp-content/uploads/ (servidos pelo próprio site em /wp-content/uploads/...).
-import { put } from '@vercel/blob';
+import { put, temDeposito } from '../../../lib/deposito.mjs';
 import { json } from '../../../lib/rota/base.mjs';
-import { TOKEN_BLOB } from '../../../lib/store.mjs';
+
 import { tipoReal, nomeLimpo } from '../../../lib/imagens.mjs';
 import { chaveConfere, gerarLogos } from '../../../lib/rota/admin-conexoes.mjs';
 
@@ -19,7 +19,7 @@ const log = (acao, d) => console.log(JSON.stringify({ tipo: 'evento', rota: '/ap
 export const POST = async (request) => {
   if (!chaveConfere(request)) return json({ erro: 'Não autorizado.' }, 401, cab);
   try {
-    if (!TOKEN_BLOB) return json({ erro: 'Armazenamento de imagens indisponível.' }, 503, cab);
+    if (!temDeposito) return json({ erro: 'Armazenamento de imagens indisponível.' }, 503, cab);
     const url = new URL(request.url);
     if (Number(request.headers.get('content-length') || 0) > MAX + 64 * 1024) return json({ erro: 'Imagem grande demais (máximo 2 MB).' }, 413, cab);
     let buf, nome = url.searchParams.get('nome') || '';
@@ -42,7 +42,7 @@ export const POST = async (request) => {
     catch (e) { return json({ erro: e.status === 422 ? e.message : 'Não consegui ler essa imagem. Confira o arquivo.' }, e.status === 422 ? 422 : 400, cab); }
 
     const slug = nomeLimpo(nome || 'empresa');
-    const opc = { access: 'public', addRandomSuffix: true, contentType: 'image/webp', cacheControlMaxAge: 31536000, token: TOKEN_BLOB };
+    const opc = { access: 'public', addRandomSuffix: true, contentType: 'image/webp', cacheControlMaxAge: 31536000 };
     const [rl, rm] = await Promise.all([
       put(`wp-content/uploads/cxr1-${slug}.webp`, logos.l, opc),
       put(`wp-content/uploads/cxr1-mono-${slug}.webp`, logos.mo, opc),

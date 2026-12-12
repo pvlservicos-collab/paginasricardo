@@ -1,5 +1,5 @@
 // Backups do banco (ver lib/backup.mjs). Usa DATABASE_URL, BLOB_READ_WRITE_TOKEN e BACKUP_KEY do .env.local.
-//   node scripts/backup.mjs listar                        → backups guardados no Vercel Blob
+//   node scripts/backup.mjs listar                        → backups guardados (na VPS: /var/lib/painel-r1/blob/backups-db)
 //   node scripts/backup.mjs agora                         → faz o backup de hoje agora (mesma regra do cron)
 //   node scripts/backup.mjs baixar [data|ultimo] [pasta]  → baixa, abre e salva em <pasta>/backup-<data>.ndjson
 //                                                           e as páginas em <pasta>/paginas-<data>/
@@ -20,6 +20,7 @@ try {
 
 const { fazerBackup, faxina, listarBackups, abrir } = await import('../lib/backup.mjs');
 const { sql } = await import('../lib/store.mjs');
+const { ler } = await import('../lib/deposito.mjs');
 const [cmd, a1, a2] = process.argv.slice(2).filter((x) => !x.startsWith('--'));
 const mb = (n) => (n / 1048576).toFixed(2) + ' MB';
 
@@ -37,7 +38,7 @@ if (cmd === 'listar') {
   const l = await listarBackups();
   const b = !a1 || a1 === 'ultimo' ? l.filter((x) => x.tipo === 'diario')[0] || l[0] : l.find((x) => x.data === a1);
   if (!b) { console.error('Backup não encontrado. Veja: node scripts/backup.mjs listar'); process.exit(1); }
-  const texto = abrir(Buffer.from(await (await fetch(b.url)).arrayBuffer()));
+  const texto = abrir(await ler(b.url));
   const pasta = path.resolve(a2 || '.');
   await fs.mkdir(pasta, { recursive: true });
   const destino = path.join(pasta, `backup-${b.data}.ndjson`);

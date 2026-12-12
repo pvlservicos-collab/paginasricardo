@@ -262,6 +262,8 @@ async function atender(req, res) {
     const params = casar(r, caminho, ctx.host);
     if (!params) continue;
     const destino = juntarQuery(preencher(r.destination, params), query);
+    // sem o Vercel Blob (Vercel cancelada), imagem que não está no disco não existe
+    if (/\.blob\.vercel-storage\.com\//.test(destino) && !process.env.BLOB_READ_WRITE_TOKEN) return naoAchou(req, res, cabecalhos);
     if (/^https?:\/\//.test(destino)) return repassar(req, res, destino, ctx, cabecalhos);
     const [dCaminho] = destino.split('?');
     if (dCaminho.startsWith('/api/')) return rodarFuncao(req, res, destino, ctx, cabecalhos);

@@ -80,7 +80,11 @@ mantém a nota do PageSpeed) e repassa `/api/*` e o resto dinâmico para `https:
   monta tudo: nginx por domínio, instância reserva na 3021 (reinício sem pausa), cópia do `/wp-content/` em `/var/lib/painel-r1/blob`
   (timer `painel-imagens`, 10 min) e o HTTPS (`vps/certificados.py`, serviço `painel-certificados`), que emite antes da virada por TXT
   ou sozinho quando o domínio passa a chegar na VPS. Situação: `python3 /opt/painel-r1/vps/certificados.py situacao`.
-  Os envios de imagem, a Fábrica e o backup ainda gravam no Vercel Blob: não cancelar a Vercel antes de trocar isso.
+- **Arquivos (imagens, backups, Fábrica):** `lib/deposito.mjs`. O principal é o disco da VPS (`/var/lib/painel-r1/blob`); enquanto houver
+  `BLOB_READ_WRITE_TOKEN`, cada envio também vai para o Vercel Blob, que os domínios ainda na Vercel usam.
+- **Para desligar a Vercel** (só depois de todos os domínios apontarem para a VPS): em `/etc/painel-r1/env`, apagar `VERCEL_TOKEN` e
+  `BLOB_READ_WRITE_TOKEN`, pôr `PUBLICAR_SO_VPS=1` (manter `VERCEL=1` e `VERCEL_ENV`, que ligam cookies seguros e a publicação) e
+  reiniciar `painel-r1` e `painel-r1-reserva`. Antes, resolver uma cópia do backup fora da VPS: hoje a de fora é a do Blob.
 - Variáveis em `/etc/painel-r1/env` (root:painel 640): as da Vercel + `BANCO_URL` da VPS + `VERCEL_TOKEN`. Variável nova vai para lá
   (`systemctl restart painel-r1`), não para a Vercel.
 
