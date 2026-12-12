@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist.novo/
 .vercel/
 .env
 .env.local

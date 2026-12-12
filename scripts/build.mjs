@@ -8,7 +8,8 @@ import { ARQUIVO_CONFIG, PASTA_PAGINAS, mesclarConfig, validarUrls, documentoIna
 import { gerarEstaticas } from './estaticas.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = path.join(RAIZ, 'dist');
+// DIST_DIR: a VPS gera numa pasta à parte e troca de uma vez (vps/publicar.sh), sem deixar o dist/ pela metade no ar
+const DIST = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : path.join(RAIZ, 'dist');
 
 async function copiarPasta(origem, destino) {
   let itens;

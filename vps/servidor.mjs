@@ -9,7 +9,7 @@
 //     x-vercel-forwarded-for (a Vercel manda os dois quando repassa).
 // Sozinho (DNS direto na VPS, sem Vercel na frente) ele também serve tudo, inclusive as páginas do dist/_p/.
 import http from 'node:http';
-import { promises as fs, createReadStream } from 'node:fs';
+import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -76,19 +76,29 @@ async function acharArquivo(caminho) {
   for (const t of tentativas) {
     const p = path.join(DIST, t);
     if (!p.startsWith(DIST)) continue;
-    try { const s = await fs.stat(p); if (s.isFile()) return { p, s }; } catch {}
+    // abre já aqui: se a publicação trocar o dist/ no meio, a resposta segue inteira com o arquivo que foi aberto
+    let f;
+    try {
+      f = await fs.open(p);
+      const s = await f.stat();
+      if (s.isFile()) return { p, s, f };
+      await f.close();
+    } catch { await f?.close().catch(() => {}); }
   }
   return null;
 }
-function servirArquivo(req, res, { p, s }, cabecalhos, status = 200) {
+function servirArquivo(req, res, { p, s, f }, cabecalhos, status = 200) {
   const ext = path.extname(p).slice(1).toLowerCase();
   const etag = `W/"${s.size.toString(16)}-${Math.floor(s.mtimeMs).toString(16)}"`;
   const h = { 'Content-Type': TIPOS[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate', ETag: etag,
     'Last-Modified': s.mtime.toUTCString(), ...cabecalhos };
-  if (status === 200 && req.headers['if-none-match'] === etag) { res.writeHead(304, h); res.end(); return; }
+  if (status === 200 && req.headers['if-none-match'] === etag) { f.close().catch(() => {}); res.writeHead(304, h); res.end(); return; }
   res.writeHead(status, { ...h, 'Content-Length': s.size });
-  if (req.method === 'HEAD') { res.end(); return; }
-  createReadStream(p).pipe(res);
+  if (req.method === 'HEAD') { f.close().catch(() => {}); res.end(); return; }
+  const corpo = f.createReadStream(); // fecha o arquivo sozinho no fim
+  corpo.on('error', () => res.destroy());
+  res.on('close', () => corpo.destroy());
+  corpo.pipe(res);
 }
 async function naoAchou(req, res, cabecalhos) {
   const a = await acharArquivo('/404.html');
@@ -273,3 +283,12 @@ servidor.requestTimeout = 0; // funções longas (fábrica, backup) não têm li
 servidor.headersTimeout = 60000;
 servidor.keepAliveTimeout = 65000;
 servidor.listen(PORTA, HOST_ESCUTA, () => console.log(JSON.stringify({ tipo: 'evento', acao: 'servidor_vps_no_ar', porta: PORTA, rewrites: REWRITES.length })));
+
+// Reinício sem derrubar quem está no meio: para de aceitar gente nova (o nginx passa para a outra instância),
+// termina o que está em andamento e sai (no máximo 60 s).
+process.on('SIGTERM', () => {
+  servidor.close(() => process.exit(0));
+  servidor.closeIdleConnections();
+  setInterval(() => servidor.closeIdleConnections(), 500).unref();
+  setTimeout(() => process.exit(0), 60000).unref();
+});

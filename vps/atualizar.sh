@@ -15,6 +15,14 @@ runuser -u "$USUARIO" -- git reset -q --hard origin/main
 if [ "$LOCK_ANTES" != "$(runuser -u "$USUARIO" -- git rev-parse HEAD:package-lock.json)" ]; then
   runuser -u "$USUARIO" -- npm ci --omit=dev --no-audit --no-fund --silent
 fi
-systemctl restart painel-r1
+# um de cada vez: enquanto um reinicia, o nginx manda para o outro (upstream painel_r1)
+for P in painel-r1:3020 painel-r1-reserva:3021; do
+  systemctl cat "${P%:*}" >/dev/null 2>&1 || continue
+  systemctl restart "${P%:*}"
+  I=0; until [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${P#*:}/painel")" = 200 ]; do
+    I=$((I+1)); [ "$I" -lt 30 ] || { echo "${P%:*} não respondeu depois de reiniciar; parei"; exit 1; }
+    sleep 1
+  done
+done
 echo "atualizado: $LOCAL -> $REMOTO"
 runuser -u "$USUARIO" -- /bin/sh "$RAIZ/vps/publicar.sh"

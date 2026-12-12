@@ -1,0 +1,10 @@
+# Domínios que a VPS atende direto (um por linha). Depois de mudar: sh /opt/painel-r1/vps/dominios.sh (como root)
+# Fora da lista porque a zona nem existe no DNS (12/12/2026): comunidade.cluber1.com e membros.cluber1.com
+interno.grupor1.com
+ricardonunes.grupor1.com
+ricardonunes.convocacaonacional.com.br
+ricardonunes.convocacaonacional.com
+ricardonunes.metodorgv.com.br
+ricardonunes.turnemaquinadevendas.com.br
+membros.cluber1.com.br
+comunidade.cluber1.com.br

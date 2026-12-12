@@ -21,7 +21,9 @@ if ! flock -w 600 9; then echo "outra publicação travada há 10 min; desisti";
 cd "$RAIZ"
 INICIO=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 echo "[$(date -u +%FT%TZ)] build"
-GERAR_ESTATICAS=1 node scripts/build.mjs
+# gera à parte e troca as pastas numa operação só: quem está abrindo uma página nunca pega o dist/ pela metade
+DIST_DIR="$RAIZ/dist.novo" GERAR_ESTATICAS=1 node scripts/build.mjs
+if [ -d dist ]; then mv --exchange -T dist.novo dist; rm -rf dist.novo; else mv -T dist.novo dist; fi
 
 if [ -n "${VERCEL_TOKEN:-}" ] && [ -n "${VERCEL_PROJECT_ID:-}" ] && [ -n "${VERCEL_ORG_ID:-}" ]; then
   # pasta só com o dist/ e o vercel.json fino: sem a pasta api/, a Vercel não cria função nenhuma
