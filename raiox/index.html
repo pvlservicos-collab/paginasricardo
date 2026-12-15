@@ -309,7 +309,7 @@ body.t-xequemate .login .lg-leao img{filter:grayscale(1) sepia(.25) contrast(1.1
 body:not(.p-tributario) .marcas img.brg,body:not(.p-tributario) .marcas img.brg + i,body:not(.p-tributario) .marcas i:has(+ img.brg),body:not(.p-tributario) .so-brg{display:none}
 
 /* ---------- projetos (menu do canto direito) ---------- */
-body:not(.f-completo) .so-trib,body:not(.f-curto) .so-curto,body:not(.f-engr) .so-engr,body:not(.f-proc) .so-proc,body.f-completo .so-ce,body.f-engr .no-engr,body.f-proc .no-engr,body.f-proc .no-proc{display:none!important}
+body:not(.f-completo) .so-trib,body:not(.f-curto) .so-curto,body:not(.f-engr) .so-engr,body:not(.f-proc) .so-proc,body.f-completo .so-ce,body.f-engr .no-engr,body.f-proc .no-engr,body.f-proc .no-proc,body:not(.f-voo) .so-voo,body.f-voo .no-engr,body.f-voo .no-proc,body.f-voo .no-voo{display:none!important}
 .proj{position:relative;flex-shrink:0}
 .proj-btn{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--s1);border-radius:999px;padding:8px 12px 8px 14px;font-size:12.5px;font-weight:700;color:#fff;max-width:240px}
 .proj-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -486,6 +486,8 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
       <p class="sub no-engr">Soma dos créditos e da economia que o Raio-X encontrou para os empresários que fizeram o diagnóstico.</p>
       <p class="sub so-engr">Como estão as 7 engrenagens das empresas que fizeram o diagnóstico: média de cada uma, de 0 a 100%.</p>
       <p class="sub so-proc">Onde estão os processos das empresas que fizeram o diagnóstico: maturidade e perfil na matriz processos × autonomia.</p>
+      <p class="sub so-voo">Se o plano de 2027 das empresas que fizeram o embarque decola: prontidão média de cada uma das 6 áreas, de 0 a 100%.</p>
+      <div class="maq so-voo"><div class="maq-svg" id="vooSvg"></div><div class="maq-lista" id="vooLista"></div></div>
       <div class="maq so-proc"><div class="mtz" id="mtz"></div><div class="maq-lista" id="mtzLista"></div></div>
       <div class="maq so-engr"><div class="maq-svg" id="maqSvg"></div><div class="maq-lista" id="maqLista"></div></div>
       <div class="medidor no-engr">
@@ -525,6 +527,12 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
         <div class="card kpi"><div class="k">Dor mais citada</div><div class="v txt" id="pDor">—</div><div class="d"><em id="pDorP">0%</em> das empresas</div></div>
         <div class="card kpi"><div class="k">Qualificados</div><div class="v" id="pQ">0</div><div class="d"><em id="pQp">0%</em> faturam R$ 300 mil+/mês</div></div>
       </div>
+      <div class="kpis so-voo">
+        <div class="card kpi"><div class="k">Prontidão média</div><div class="v" id="vMed">0%</div><div class="d">média das 6 áreas do plano</div></div>
+        <div class="card kpi"><div class="k">Decolagem autorizada</div><div class="v" id="vLib">0%</div><div class="d"><em id="vLibN">0</em> empresas com 80% ou mais</div></div>
+        <div class="card kpi"><div class="k">Área que mais trava</div><div class="v txt" id="vPior">—</div><div class="d">prontidão média <em id="vPiorP">0%</em></div></div>
+        <div class="card kpi"><div class="k">Qualificados</div><div class="v" id="vQ">0</div><div class="d"><em id="vQp">0%</em> faturam <span class="qualTxt">R$ 200 mil+/mês</span></div></div>
+      </div>
       <div class="kpis so-trib">
         <div class="card kpi"><div class="k">Recuperação retroativa</div><div class="v" id="kRec">R$ 0</div><div class="d">créditos dos últimos 5 anos</div></div>
         <div class="card kpi"><div class="k">Benefícios fiscais</div><div class="v" id="kBen">R$ 0</div><div class="d">programas estaduais e municipais</div></div>
@@ -548,6 +556,15 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
         <div class="card c4 so-proc"><h3>Já tentou organizar antes <small>empresas</small></h3><div class="barras" id="dTent"></div></div>
         <div class="card c6 so-proc"><h3>Segmento <small>empresas</small></h3><div class="barras" id="dSeg"></div></div>
         <div class="card c6 so-proc"><h3>Papel na empresa <small>empresas</small></h3><div class="barras" id="dCargo"></div></div>
+        <div class="card c6 so-voo"><h3>Prontidão média por área <small>0 a 100%</small></h3><div class="barras" id="vArea"></div></div>
+        <div class="card c6 so-voo"><h3>Situação de cada área <small>% das empresas</small></h3><div class="leg"><span class="c-jam">Sem plano (até 49%)</span><span class="c-mid">Em parte (50–79%)</span><span class="c-okk">Pronto (80%+)</span></div><div class="barras" id="vSitArea"></div></div>
+        <div class="card c4 so-voo"><h3>Situação do voo <small>empresas</small></h3><div class="barras" id="vSit"></div></div>
+        <div class="card c4 so-voo"><h3>Onde a rota trava <small>empresas</small></h3><div class="barras" id="vTrava"></div></div>
+        <div class="card c4 so-voo"><h3>Assento <small>empresas</small></h3><div class="barras" id="vAss"></div></div>
+        <div class="card c6 so-voo"><h3>Perguntas com nota mais baixa <small>média 0 a 100%</small></h3><div class="barras" id="vPerg"></div></div>
+        <div class="card c6 so-voo"><h3>Checklist de decolagem <small>% com o item pronto</small></h3><div class="barras" id="vCk"></div></div>
+        <div class="card c6 so-voo"><h3>Segmento <small>empresas</small></h3><div class="barras" id="vSeg"></div></div>
+        <div class="card c6 so-voo"><h3>Estado <small>top 8</small></h3><div class="barras" id="vUf"></div></div>
         <div class="card c6 so-engr"><h3>Nota média por engrenagem <small>0 a 100%</small></h3><div class="barras" id="bEngr"></div></div>
         <div class="card c6 so-engr"><h3>Situação de cada engrenagem <small>% das empresas</small></h3><div class="leg"><span class="c-jam">Travada (até 39%)</span><span class="c-mid">Rangendo (40–69%)</span><span class="c-okk">Girando (70%+)</span></div><div class="pilhas" id="bSit"></div></div>
         <div class="card c4 so-engr"><h3>Resultado da máquina <small>empresas</small></h3><div class="barras" id="bRes"></div></div>
@@ -597,7 +614,7 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
       </div>
       <div class="etapas" id="etapas"></div>
       <div class="tabela"><table>
-        <thead><tr><th class="ck"><input type="checkbox" id="selTodos" aria-label="Selecionar todos"></th><th>Quando</th><th>Nome</th><th>WhatsApp</th><th>E-mail</th><th><span class="no-engr">Empresa</span><span class="so-engr">Cargo</span><span class="so-proc">Empresa</span></th><th>Faturamento/mês</th><th>Funcionários</th><th>Etapa</th><th style="text-align:right"><span class="no-engr">Identificado</span><span class="so-engr">Nota</span><span class="so-proc">Maturidade</span></th></tr></thead>
+        <thead><tr><th class="ck"><input type="checkbox" id="selTodos" aria-label="Selecionar todos"></th><th>Quando</th><th>Nome</th><th>WhatsApp</th><th>E-mail</th><th><span class="no-engr">Empresa</span><span class="so-engr">Cargo</span><span class="so-proc">Empresa</span><span class="so-voo">Empresa</span></th><th>Faturamento/mês</th><th>Funcionários</th><th>Etapa</th><th style="text-align:right"><span class="no-engr">Identificado</span><span class="so-engr">Nota</span><span class="so-proc">Maturidade</span><span class="so-voo">Prontidão</span></th></tr></thead>
         <tbody id="tLeads"></tbody>
       </table></div>
       <div class="mais esc"><button class="btn-l" id="mais">Mostrar mais</button></div>
@@ -629,10 +646,11 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
       <div class="kpis">
         <div class="card kpi"><div class="k">Diagnósticos</div><div class="v" id="cN">0</div><div class="d"><em id="c7">0</em> nos últimos 7 dias</div></div>
         <div class="card kpi"><div class="k">Qualificados</div><div class="v" id="cQ">0</div><div class="d"><em id="cQp">0%</em> faturam <span class="qualTxt">R$ 200 mil+/mês</span></div></div>
+        <div class="card kpi so-voo"><div class="k">Prontidão dos qualificados</div><div class="v" id="cVQ">0%</div><div class="d">nos demais: <em id="cVO">0%</em></div></div>
         <div class="card kpi so-proc"><div class="k">Maturidade dos qualificados</div><div class="v" id="cMatQ">0%</div><div class="d">nos demais: <em id="cMatO">0%</em></div></div>
         <div class="card kpi so-engr"><div class="k">Nota dos qualificados</div><div class="v" id="cQn">0%</div><div class="d">nos demais: <em id="cQo">0%</em></div></div>
         <div class="card kpi no-engr"><div class="k">Identificado nos qualificados</div><div class="v" id="cQv">R$ 0</div><div class="d">média <em id="cQm">R$ 0</em> por empresa</div></div>
-        <div class="card kpi"><div class="k">Deixaram WhatsApp</div><div class="v" id="cW">0%</div><div class="d so-trib"><em id="cDiv">0%</em> com dívida fiscal ativa</div><div class="d so-ce no-proc"><em id="cF10">0%</em> com 10+ funcionários</div><div class="d so-proc"><em id="cC16">0%</em> com 16+ colaboradores</div></div>
+        <div class="card kpi no-voo"><div class="k">Deixaram WhatsApp</div><div class="v" id="cW">0%</div><div class="d so-trib"><em id="cDiv">0%</em> com dívida fiscal ativa</div><div class="d so-ce no-proc"><em id="cF10">0%</em> com 10+ funcionários</div><div class="d so-voo"><em id="cF31">0%</em> com 31+ funcionários</div><div class="d so-proc"><em id="cC16">0%</em> com 16+ colaboradores</div></div>
       </div>
       <div class="kpis so-curto" style="margin-top:14px">
         <div class="card kpi"><div class="k">Economia por ano</div><div class="v" id="cEco2">R$ 0</div><div class="d">somando todas as empresas</div></div>
@@ -645,6 +663,12 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
         <div class="card kpi"><div class="k">Dono 100% no operacional</div><div class="v" id="cOper">0%</div><div class="d">das empresas</div></div>
         <div class="card kpi"><div class="k">Sem indicador semanal</div><div class="v" id="cSemInd">0%</div><div class="d">não acompanha ou só o faturamento</div></div>
         <div class="card kpi"><div class="k">Faturamento médio</div><div class="v" id="cFat4">R$ 0</div><div class="d">por mês, pelo meio de cada faixa</div></div>
+      </div>
+      <div class="kpis so-voo" style="margin-top:14px">
+        <div class="card kpi"><div class="k">Decolagem autorizada</div><div class="v" id="cVLib">0%</div><div class="d">prontidão de 80% ou mais</div></div>
+        <div class="card kpi"><div class="k">Em solo</div><div class="v" id="cVSolo">0%</div><div class="d">prontidão abaixo de 40%</div></div>
+        <div class="card kpi"><div class="k">Dependem do dono</div><div class="v" id="cVDono">0%</div><div class="d">assento "Depende do dono"</div></div>
+        <div class="card kpi"><div class="k">Faturamento médio</div><div class="v" id="cFat5">R$ 0</div><div class="d">por mês, pelo meio de cada faixa</div></div>
       </div>
       <div class="kpis so-engr" style="margin-top:14px">
         <div class="card kpi"><div class="k">Máquinas girando</div><div class="v" id="cGir">0%</div><div class="d">média de 70% ou mais</div></div>
@@ -662,6 +686,10 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
         <div class="card c6 so-proc"><h3>Maturidade por faturamento <small>0 a 100%</small></h3><div class="barras" id="mFat"></div></div>
         <div class="card c6 so-proc"><h3>Maturidade por segmento <small>0 a 100%</small></h3><div class="barras" id="mSeg"></div></div>
         <div class="card c6 so-proc"><h3>Maturidade por tamanho do time <small>0 a 100%</small></h3><div class="barras" id="mCol"></div></div>
+        <div class="card c6 so-voo"><h3>Prontidão por empresa <small>empresas</small></h3><div class="barras" id="vmNota"></div></div>
+        <div class="card c6 so-voo"><h3>Prontidão por faturamento <small>0 a 100%</small></h3><div class="barras" id="vmFat"></div></div>
+        <div class="card c6 so-voo"><h3>Prontidão por segmento <small>0 a 100%</small></h3><div class="barras" id="vmSeg"></div></div>
+        <div class="card c6 so-voo"><h3>Prontidão por funcionários <small>0 a 100%</small></h3><div class="barras" id="vmFunc"></div></div>
         <div class="card c6 so-engr"><h3>Nota da máquina por empresa <small>empresas</small></h3><div class="barras" id="bNota"></div></div>
         <div class="card c6 no-engr"><h3>Valor identificado por empresa <small>empresas</small></h3><div class="barras" id="bValor"></div></div>
         <div class="card c6 so-ce"><h3>Qualificados por funcionários <small class="qualTxt">R$ 200 mil+/mês</small></h3><div class="barras" id="bFuncQ"></div></div>
@@ -735,7 +763,7 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
     </section>
   </main>
 
-  <p class="rod"><span class="no-engr">Valores estimados pelo Raio-X a partir das respostas de cada empresário.</span><span class="so-proc">Maturidade calculada pelo Diagnóstico RGV Processos a partir das respostas de cada empresário.</span><span class="so-engr">Notas calculadas pelo Raio-X Máquina de Vendas a partir das 28 respostas de cada empresário.</span> Grupo R1<span class="so-brg"> · BRG</span>.</p>
+  <p class="rod"><span class="no-engr">Valores estimados pelo Raio-X a partir das respostas de cada empresário.</span><span class="so-voo">Prontidão calculada pelo embarque do Plano de Voo 2027 a partir das 25 respostas de cada empresário.</span><span class="so-proc">Maturidade calculada pelo Diagnóstico RGV Processos a partir das respostas de cada empresário.</span><span class="so-engr">Notas calculadas pelo Raio-X Máquina de Vendas a partir das 28 respostas de cada empresário.</span> Grupo R1<span class="so-brg"> · BRG</span>.</p>
 </div>
 
 <div class="tip" id="tip"></div>

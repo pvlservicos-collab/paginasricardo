@@ -146,6 +146,45 @@
       <text class="eixo" transform="translate(12 ${Y(50)}) rotate(-90)" text-anchor="middle">Processos documentados →</text></svg>`;
   }
 
+  // ---------- Plano de Voo 2027 (/seuplanodevoo): prontidão de 0 a 100% nas 6 áreas do plano ----------
+  // O quiz manda perfil.nome (empresa), uf, segmento, funcionarios, faturamento (faixas do quiz), a1..a6 (nota de cada área),
+  // situacao, assento, trava (área onde a rota trava, 1 a 6; 0 = nenhuma), checklist e respostas (25 dígitos 0/1/2 na ordem do quiz).
+  const VOO = {
+    areas: ['Comercial', 'Marketing', 'Financeiro', 'Imposto', 'Operações', 'Pessoas'],
+    segmento: ['Varejo', 'Atacado e distribuição', 'Indústria', 'Serviços'],
+    funcionarios: ['Até 10', '11 a 30', '31 a 100', '101 a 300', 'Mais de 300'],
+    situacao: ['Em solo', 'Voo atrasado', 'Decola com restrições', 'Decolagem autorizada'], // do pior para o melhor
+    assento: ['Depende do dono', 'Em organização', 'Estruturada', 'Pronta para escalar'],
+  };
+  const FAT_VOO = [['Até R$ 100 mil', 'Até R$ 100 mil', 0, 50000], ['R$ 100 a 200 mil', 'R$ 100 a 200 mil', 100000, 150000], ['R$ 200 a 500 mil', 'R$ 200 a 500 mil', 200000, 350000],
+    ['R$ 500 mil a 1 milhão', 'R$ 500 mil a 1 mi', 500000, 750000], ['R$ 1 a 5 milhões', 'R$ 1 a 5 mi', 1e6, 3e6], ['Acima de R$ 5 milhões', 'Acima de R$ 5 mi', 5e6, 5e6]];
+  // as 25 perguntas na ordem do quiz: [id no quiz, área (0 a 5), resumo]
+  const VOO_PERG = [['r1', 0, 'Meta de venda mês a mês'], ['c2', 0, 'Margem de cada produto'], ['cli', 0, 'Dependência dos maiores clientes'], ['c5', 0, 'Funil de vendas por vendedor'],
+    ['k1', 1, 'Calendário de vendas de 2027'], ['c4', 1, 'Como gera clientes novos'], ['m3', 1, 'Sabe por que o cliente escolhe o concorrente'], ['cac', 1, 'Custo de trazer um cliente'],
+    ['d1', 2, 'Destino de 2027 em números'], ['d2', 2, 'Lucro líquido de 2026'], ['luc', 2, 'Lucro cresceu junto com as vendas'], ['f3', 2, 'Caixa de janeiro projetado'], ['pf', 2, 'Dinheiro da empresa separado'],
+    ['f2', 3, 'Regime revisto para a reforma'], ['i2', 3, 'Imposto em % do faturamento'], ['i3', 3, 'Imposto dentro do preço'], ['i5', 3, 'Contador faz planejamento'],
+    ['o1', 4, 'Estrutura aguenta o plano'], ['g3', 4, 'Processos documentados'], ['g2', 4, 'Números orientam as decisões'], ['o4', 4, 'Ações com o quê, quem e quando'],
+    ['o2', 5, 'Responsável com nome em cada área'], ['o3', 5, 'Empresa roda sem o dono'], ['turn', 5, 'Segura as pessoas boas'], ['g1', 5, 'Reunião toda segunda-feira']];
+  // checklist de decolagem do quiz (os itens que têm pergunta)
+  const VOO_CK = [['d1', 'Destino de 2027 escrito em números'], ['d2', 'DRE 2026 fechada e 2027 projetada'], ['r1', 'Meta e super meta mês a mês'], ['k1', 'Calendário de 2027 com ações mês a mês'],
+    ['luc', 'Lucro crescendo junto com as vendas'], ['f2', 'Regime tributário revisto para 2027'], ['o2', 'Responsável com nome para cada área'], ['o4', 'Plano de ação com o quê, quem e quando'], ['g1', 'Reunião toda segunda-feira na agenda']];
+  const stVoo = p => p < 50 ? 'jam' : p < 80 ? 'mid' : 'okk'; // mesmas cores do quiz
+  const ST_VOO = {jam: 'Sem plano', mid: 'Em parte', okk: 'Pronto'};
+  const notaArea = (e, i) => +e.perfil['a' + (i + 1)] || 0;
+  const situacaoDe = e => VOO.situacao.includes(e.perfil.situacao) ? e.perfil.situacao : VOO.situacao[notaMaq(e) >= 80 ? 3 : notaMaq(e) >= 60 ? 2 : notaMaq(e) >= 40 ? 1 : 0];
+  const corSit = s => ['jam', 'mid', 'mid', 'okk'][VOO.situacao.indexOf(s)] || '';
+  const travaDe = e => { const t = +e.perfil.trava; return t >= 1 && t <= 6 ? VOO.areas[t - 1] : 'Rota completa'; };
+  const respVoo = (e, id) => { const i = VOO_PERG.findIndex(q => q[0] === id), d = String(e.perfil.respostas || '')[i]; return d === undefined || d === '' ? null : +d; };
+  function vooSVG(med){
+    const R = 150, C = 2 * Math.PI * R, len = C * .75, cor = med == null ? '#D9B54F' : `var(--${stVoo(med)})`;
+    return `<svg viewBox="-180 -180 360 360" role="img" aria-label="Prontidão média do plano de 2027">
+      <circle class="anel" r="${R}" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" transform="rotate(135)"/>
+      ${med != null ? `<circle class="anel-v" r="${R}" stroke="${cor}" stroke-dasharray="${(len * med / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(135)"/>` : ''}
+      <g transform="translate(-22 -100) scale(1.83)" fill="${cor}"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(90 12 12)"/></g>
+      <text y="30" text-anchor="middle" style="font:800 64px var(--disp);fill:#fff">${med == null ? '—' : med + '%'}</text>
+      <text class="t" y="64">PRONTIDÃO MÉDIA</text><text class="t" y="128">2026 → 2027</text></svg>`;
+  }
+
   // ---------- projeto (cada quiz tem o seu dashboard; o menu do canto direito troca) ----------
   // cada dashboard tem o seu endereço, no padrão do quiz + "dash"
   let PROJS = [
@@ -153,7 +192,8 @@
     {id: 'xequemate', nome: 'Raio-X Xeque-Mate', pagina: '/raiox-xequemate2', dash: '/raiox-xequemate2dash', formato: 'curto', n: 0},
     {id: 'tributario-raiox', nome: 'Tributário Raio-X', pagina: '/tributario-raiox', dash: '/tributario-raioxdash', formato: 'curto', n: 0},
     {id: 'maquinadevendas', nome: 'Raio-X Máquina de Vendas', pagina: '/raioxmaquinadevendas', dash: '/raioxmaquinadevendasdash', formato: 'engrenagens', n: 0},
-    {id: 'processos', nome: 'Diagnóstico RGV Processos', pagina: '/diagnosticoprocessos', dash: '/diagnosticoprocessosdash', formato: 'processos', n: 0}];
+    {id: 'processos', nome: 'Diagnóstico RGV Processos', pagina: '/diagnosticoprocessos', dash: '/diagnosticoprocessosdash', formato: 'processos', n: 0},
+    {id: 'planodevoo', nome: 'Plano de Voo 2027', pagina: '/seuplanodevoo', dash: '/seuplanodevoodash', formato: 'voo', n: 0}];
   const aqui = location.pathname.replace(/\/+$/, '').toLowerCase();
   let projeto = (PROJS.find(p => p.dash === aqui) || {}).id || (new URLSearchParams(location.search).get('p') || 'tributario').replace(/[^a-z-]/g, '');
   const proj = () => PROJS.find(p => p.id === projeto) || PROJS[0];
@@ -166,6 +206,8 @@
     maquinadevendas: {faixa: '', logo: '/raioxtributariodash/cne-logo.png', alt: 'Convocação Nacional dos Empresários', tag: 'Raio-X Máquina de Vendas',
       tit: 'Resultômetro da <em>Máquina de Vendas</em>', sub: 'Diagnósticos e leads do Raio-X das 7 engrenagens, ao vivo.', maquina: true,
       fontes: 'https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=DM+Serif+Display:ital@1&display=swap'},
+    planodevoo: {faixa: '', logo: '/raioxtributariodash/r1-logo.webp', alt: 'Grupo R1', tag: 'Plano de Voo 2027',
+      tit: 'Resultômetro do <em>Plano de Voo 2027</em>', sub: 'Diagnósticos do embarque do Plano de Voo 2027, ao vivo.'},
   };
   (function visualDoLogin(){
     document.body.classList.add('p-' + projeto); // BRG só aparece no Raio-X Tributário
@@ -184,9 +226,10 @@
   const ehCurto = () => proj().formato === 'curto';
   const ehEngr = () => proj().formato === 'engrenagens';
   const ehProc = () => proj().formato === 'processos';
+  const ehVoo = () => proj().formato === 'voo';
   // texto do valor somado de um grupo: R$ nos tributários, nota média nas engrenagens (res.total = nota da máquina)
-  const somaTxt = (soma, q) => ehProc() ? 'maturidade média ' + (q ? Math.round(soma / q) : 0) + '%' : ehEngr() ? 'nota média ' + (q ? Math.round(soma / q) : 0) + '%' : curto(soma) + ' identificados';
-  const linhaFat = f => FAT2.find(x => x[0] === f) || FAT_DP.find(x => x[0] === f);
+  const somaTxt = (soma, q) => ehVoo() ? 'prontidão média ' + (q ? Math.round(soma / q) : 0) + '%' : ehProc() ? 'maturidade média ' + (q ? Math.round(soma / q) : 0) + '%' : ehEngr() ? 'nota média ' + (q ? Math.round(soma / q) : 0) + '%' : curto(soma) + ' identificados';
+  const linhaFat = f => FAT2.find(x => x[0] === f) || FAT_DP.find(x => x[0] === f) || FAT_VOO.find(x => x[0] === f);
   // faturamento por mês em número: o quiz completo manda o valor; os curtos, a faixa (piso ou meio dela)
   const fatNum = (e, meio) => { const f = e.perfil.faturamento; if(typeof f === 'number' || /^\d+(\.\d+)?$/.test(f || '')) return +f;
     const l = linhaFat(f); return l ? l[meio ? 3 : 2] : 0; };
@@ -302,11 +345,11 @@
     const semT = semTeste ? ativos().filter(e => !ehTeste(e)) : ativos();
     const hoje = semT.filter(e => diaBR(e.ts) === hojeBR()).length;
     $('#hojeTxt').textContent = '+' + hoje + ' hoje';
-    const E = ehEngr(), P = ehProc();
-    $('#mediaTxt').textContent = E || P ? media(L.map(notaMaq)) + '%' : curto(N ? total / N : 0);
-    $('#mediaRot').textContent = P ? 'maturidade média' : E ? 'nota média da máquina' : 'em média por empresa';
-    $('#maiorTxt').textContent = P ? pct(L.filter(e => quadDe(e) === 2).length, N) + '%' : E ? pct(L.filter(e => resMaq(e) === 'jam').length, N) + '%' : curto(Math.max(0, ...L.map(e => e.res.total || 0)));
-    $('#maiorRot').textContent = P ? 'reféns do dono' : E ? 'das máquinas travando' : 'maior diagnóstico';
+    const E = ehEngr(), P = ehProc(), V = ehVoo();
+    $('#mediaTxt').textContent = E || P || V ? media(L.map(notaMaq)) + '%' : curto(N ? total / N : 0);
+    $('#mediaRot').textContent = V ? 'prontidão média' : P ? 'maturidade média' : E ? 'nota média da máquina' : 'em média por empresa';
+    $('#maiorTxt').textContent = V ? pct(L.filter(e => notaMaq(e) >= 80).length, N) + '%' : P ? pct(L.filter(e => quadDe(e) === 2).length, N) + '%' : E ? pct(L.filter(e => resMaq(e) === 'jam').length, N) + '%' : curto(Math.max(0, ...L.map(e => e.res.total || 0)));
+    $('#maiorRot').textContent = V ? 'liberadas para decolar' : P ? 'reféns do dono' : E ? 'das máquinas travando' : 'maior diagnóstico';
 
     $('#kRec').textContent = curto(L.reduce((s, e) => s + e.res.recuperacao, 0));
     $('#kBen').textContent = curto(L.reduce((s, e) => s + e.res.beneficios, 0));
@@ -329,12 +372,12 @@
     const agrupa = (fn, ordem) => { const m = new Map(); L.forEach(e => { const k = fn(e); if(!k) return; const o = m.get(k) || {n: k, v: 0, soma: 0}; o.v++; o.soma += e.res.total; m.set(k, o); });
       const arr = [...m.values()]; return ordem ? ordem.map(k => m.get(k)).filter(Boolean) : arr.sort((a, b) => b.v - a.v); };
     const C = ehCurto();
-    barras($('#bFat'), C || E || P ? agrupa(e => faixaDe(e.perfil.faturamento), (P ? FAT_DP : FAT2).map(f => f[1])) : agrupa(e => (FAIXAS.find(([lim]) => +e.perfil.faturamento <= lim) || [])[1], FAIXAS.map(f => f[1])), {tipFn: tipQ});
+    barras($('#bFat'), C || E || P || V ? agrupa(e => faixaDe(e.perfil.faturamento), (P ? FAT_DP : V ? FAT_VOO : FAT2).map(f => f[1])) : agrupa(e => (FAIXAS.find(([lim]) => +e.perfil.faturamento <= lim) || [])[1], FAIXAS.map(f => f[1])), {tipFn: tipQ});
     barras($('#bReg'), agrupa(e => REG2[e.perfil.regime] || e.perfil.regime, Object.values(REG2)), {tipFn: tipQ});
     barras($('#bSet'), agrupa(e => setorDe(e.perfil)).slice(0, 8), {tipFn: tipQ});
     barras($('#bUf'), agrupa(e => e.perfil.estado || e.perfil.uf).slice(0, 8), {tipFn: tipQ});
-    if(C || E || P){
-      barras($('#bFunc'), P ? agrupa(e => e.perfil.colaboradores, DP.colaboradores) : agrupa(e => funcTxt(e.perfil.funcionarios), FUNC2.map(f => f[1])), {tipFn: tipQ});
+    if(C || E || P || V){
+      barras($('#bFunc'), P ? agrupa(e => e.perfil.colaboradores, DP.colaboradores) : V ? agrupa(e => e.perfil.funcionarios, VOO.funcionarios) : agrupa(e => funcTxt(e.perfil.funcionarios), FUNC2.map(f => f[1])), {tipFn: tipQ});
       barras($('#bPag'), agrupa(e => e.pagina || '—'), {neutra: true, tipFn: tipQ});
     }
     if(C){
@@ -343,6 +386,7 @@
     }
     if(E) desenhaEngr(L, agrupa, tipQ);
     if(P) desenhaProc(L, agrupa, tipQ);
+    if(V) desenhaVoo(L, agrupa, tipQ);
 
     const opp = new Map(); L.forEach(e => (e.res.top || []).forEach(o => { const x = opp.get(o.nome) || {n: o.nome, v: 0, q: 0}; x.v += o.val; x.q++; opp.set(o.nome, x); }));
     barras($('#bOpp'), [...opp.values()].sort((a, b) => b.v - a.v).slice(0, 8), {fmt: curto, tipFn: l => `<b>${esc(l.n)}</b><br>apareceu em ${l.q} diagnóstico${l.q === 1 ? '' : 's'}<br>${curto(l.v)} somados`});
@@ -427,6 +471,69 @@
       barras($(el), agrupa(e => e.perfil[k], DP[k]).map(l => ({...l, cls: cor ? corPos(DP[k], l.n) : ''})), {neutra: !cor, tipFn: tipQ});
     barras($('#dSeg'), agrupa(e => segDe(e.perfil), DP.segmento), {neutra: true, tipFn: tipQ});
   }
+  // ---------- Plano de Voo 2027 (formato voo) ----------
+  function desenhaVoo(L, agrupa, tipQ){
+    const N = L.length, sc = VOO.areas.map((_, i) => media(L.map(e => notaArea(e, i)))), med = media(L.map(notaMaq));
+    $('#vooSvg').innerHTML = vooSVG(N ? med : null);
+    $('#vooLista').innerHTML = VOO.areas.map((n, i) => { const p = sc[i], s = N ? stVoo(p) : '';
+      return `<div class="eng"><i>${String(i + 1).padStart(2, '0')}</i><b>${esc(n)}</b><span class="p c-${s}">${N ? p + '%' : '—'}</span>
+        <div class="s"><span class="c-${s}">${N ? ST_VOO[s] : 'Sem dados'}</span><em><u class="b-${s}" style="width:${N ? Math.max(p, 2) : 0}%"></u></em></div></div>`; }).join('');
+    $('#vMed').textContent = med + '%';
+    const lib = L.filter(e => notaMaq(e) >= 80).length;
+    $('#vLib').textContent = pct(lib, N) + '%';
+    $('#vLibN').textContent = lib.toLocaleString('pt-BR');
+    const pior = N ? sc.indexOf(Math.min(...sc)) : -1;
+    $('#vPior').textContent = pior >= 0 ? VOO.areas[pior] : '—';
+    $('#vPiorP').textContent = pior >= 0 ? sc[pior] + '%' : '0%';
+    $('#vQ').textContent = L.filter(ehQualif).length.toLocaleString('pt-BR');
+    $('#vQp').textContent = pct(L.filter(ehQualif).length, N) + '%';
+
+    barras($('#vArea'), N ? VOO.areas.map((n, i) => ({n: String(i + 1).padStart(2, '0') + ' · ' + n, v: sc[i], cls: stVoo(sc[i])})) : [], {fmt: v => v + '%', topo: 100, tipFn: tipNota2(N)});
+    const sit = VOO.areas.map((n, i) => { const c = {jam: 0, mid: 0, okk: 0}; L.forEach(e => c[stVoo(notaArea(e, i))]++); return {n, c}; });
+    const el = $('#vSitArea');
+    el.innerHTML = N ? sit.map(({n, c}, i) => `<div class="pilha"><span class="n">${String(i + 1).padStart(2, '0')} · ${esc(n)}</span><span class="q">${pct(c.jam, N)}% sem plano</span>
+      <span class="t">${['jam', 'mid', 'okk'].map(k => c[k] ? `<i class="b-${k}" style="width:${(c[k] / N * 100).toFixed(2)}%"></i>` : '').join('')}</span></div>`).join('')
+      : '<div class="vazio">Sem dados ainda.</div>';
+    $$('.pilha', el).forEach((p, i) => { const {n, c} = sit[i];
+      p.onmousemove = ev => mostraTip(ev, `<b>${esc(n)}</b><br>${['jam', 'mid', 'okk'].map(k => `${ST_VOO[k]}: ${c[k]} (${pct(c[k], N)}%)`).join('<br>')}`);
+      p.onmouseleave = someTip; });
+    barras($('#vSit'), agrupa(situacaoDe, VOO.situacao).map(l => ({...l, cls: corSit(l.n)})), {tipFn: tipQ});
+    barras($('#vTrava'), agrupa(travaDe, [...VOO.areas, 'Rota completa']).map(l => ({...l, cls: l.n === 'Rota completa' ? 'okk' : 'jam'})), {tipFn: tipQ});
+    barras($('#vAss'), agrupa(e => e.perfil.assento, VOO.assento).map(l => ({...l, cls: corPos(VOO.assento, l.n)})), {tipFn: tipQ});
+    // as 25 perguntas pela média das respostas (0 a 2 → 0 a 100%), das mais fracas
+    const perg = VOO_PERG.map(([id, a, n]) => { const v = L.map(e => respVoo(e, id)).filter(x => x != null && x >= 0 && x <= 2);
+      return {n, g: VOO.areas[a], v: v.length ? Math.round(v.reduce((s, x) => s + x, 0) / (v.length * 2) * 100) : 0, q: v.length, z: v.filter(x => x === 0).length}; }).filter(l => l.q);
+    perg.sort((a, b) => a.v - b.v);
+    barras($('#vPerg'), perg.slice(0, 8).map(l => ({...l, cls: stVoo(l.v)})), {fmt: v => v + '%', topo: 100,
+      tipFn: l => `<b>${esc(l.n)}</b><br>${esc(l.g)} · nota média ${l.v}%<br>${l.z} de ${l.q} ainda não têm`});
+    const ck = VOO_CK.map(([id, n]) => { const v = L.map(e => respVoo(e, id)).filter(x => x != null); return {n, q: v.length, ok: v.filter(x => x === 2).length}; })
+      .filter(l => l.q).map(l => ({...l, v: pct(l.ok, l.q), cls: stVoo(pct(l.ok, l.q))}));
+    barras($('#vCk'), ck, {fmt: v => v + '%', topo: 100, tipFn: l => `<b>${esc(l.n)}</b><br>pronto em ${l.ok} de ${l.q} empresa${l.q === 1 ? '' : 's'}`});
+    barras($('#vSeg'), agrupa(e => e.perfil.segmento, VOO.segmento), {neutra: true, tipFn: tipQ});
+    barras($('#vUf'), agrupa(e => e.perfil.uf).slice(0, 8), {neutra: true, tipFn: tipQ});
+  }
+  const tipNota2 = N => l => `<b>${esc(l.n)}</b><br>prontidão média ${l.v}% · ${ST_VOO[l.cls].toLowerCase()}<br>${N} empresa${N === 1 ? '' : 's'}`;
+  function metricasVoo(L){
+    const N = L.length, Q = L.filter(ehQualif);
+    $('#cVQ').textContent = media(Q.map(notaMaq)) + '%';
+    $('#cVO').textContent = media(L.filter(e => !ehQualif(e)).map(notaMaq)) + '%';
+    $('#cF31').textContent = pct(L.filter(e => VOO.funcionarios.indexOf(e.perfil.funcionarios) >= 2).length, N) + '%';
+    $('#cVLib').textContent = pct(L.filter(e => situacaoDe(e) === VOO.situacao[3]).length, N) + '%';
+    $('#cVSolo').textContent = pct(L.filter(e => situacaoDe(e) === VOO.situacao[0]).length, N) + '%';
+    $('#cVDono').textContent = pct(L.filter(e => e.perfil.assento === VOO.assento[0]).length, N) + '%';
+    const comFat = L.filter(e => fatNum(e, true) > 0);
+    $('#cFat5').textContent = curto(comFat.length ? comFat.reduce((s, e) => s + fatNum(e, true), 0) / comFat.length : 0);
+    const porGrupo = (lista, chave) => lista.map(([k, n]) => { const x = L.filter(e => chave(e) === k); return {n, q: x.length, v: media(x.map(notaMaq))}; })
+      .filter(l => l.q).map(l => ({...l, cls: stVoo(l.v)}));
+    const tipP = l => `<b>${esc(l.n)}</b><br>${l.q} empresa${l.q === 1 ? '' : 's'} · prontidão média ${l.v}%`;
+    barras($('#vmFat'), porGrupo(FAT_VOO, e => e.perfil.faturamento), {fmt: v => v + '%', topo: 100, tipFn: tipP});
+    barras($('#vmSeg'), porGrupo(VOO.segmento.map(s => [s, s]), e => e.perfil.segmento), {fmt: v => v + '%', topo: 100, tipFn: tipP});
+    barras($('#vmFunc'), porGrupo(VOO.funcionarios.map(s => [s, s]), e => e.perfil.funcionarios), {fmt: v => v + '%', topo: 100, tipFn: tipP});
+    const faixas = [[0, 39, '0 a 39% · em solo'], [40, 59, '40 a 59% · atrasado'], [60, 79, '60 a 79% · com restrições'], [80, 100, '80 a 100% · autorizada']];
+    barras($('#vmNota'), N ? faixas.map(([a, b, n]) => ({n, v: L.filter(e => notaMaq(e) >= a && notaMaq(e) <= b).length, cls: stVoo(a)})) : [], {tipFn: tipQtd(N)});
+    barras($('#bFuncQ'), VOO.funcionarios.map(n => { const x = L.filter(e => e.perfil.funcionarios === n); return {n, v: pct(x.filter(ehQualif).length, x.length), q: x.length, ql: x.filter(ehQualif).length}; }).filter(l => l.q),
+      {fmt: v => v + '%', tipFn: l => `<b>${esc(l.n)}</b><br>${l.ql} de ${l.q} faturam ${qualifTxt()}`});
+  }
   function metricasProc(L){
     const N = L.length, Q = L.filter(ehQualif);
     $('#cMatQ').textContent = media(Q.map(notaMaq)) + '%';
@@ -510,6 +617,7 @@
       {neutra: true, tipFn: l => `<b>${esc(l.n)}</b><br>${l.v} diagnóstico${l.v === 1 ? '' : 's'} · ${pct(l.v, N)}%<br>${somaTxt(l.soma, l.v)}`});
     if(ehEngr()) metricasEngr(L);
     if(ehProc()) metricasProc(L);
+    if(ehVoo()) metricasVoo(L);
   }
 
   // ---------- usuários (admin) ----------
@@ -557,7 +665,9 @@
   const opcoesEtapa = atual => Object.entries(ETAPAS).map(([k, n]) => `<option value="${k}"${k === atual ? ' selected' : ''}>${n}</option>`).join('');
   $('#mEtapa').insertAdjacentHTML('beforeend', opcoesEtapa(''));
   const piorDe = e => ENG.find(g => g.id === +e.perfil.pior);
-  const msgWhats = e => `Olá, ${((e.lead.nome || '').trim().split(/\s+/)[0]) || 'tudo bem'}! Aqui é do time do Ricardo Nunes. ` + (ehProc()
+  const msgWhats = e => `Olá, ${((e.lead.nome || '').trim().split(/\s+/)[0]) || 'tudo bem'}! Aqui é do time do Ricardo Nunes. ` + (ehVoo()
+    ? `Vi que você fez o embarque do ${proj().nome} e a sua empresa ficou com ${notaMaq(e)}% de prontidão. Posso te mostrar como fechar o plano antes de janeiro?`
+    : ehProc()
     ? `Vi que você fez o ${proj().nome} e a sua empresa ficou no perfil "${QUAD[quadDe(e)].n}". Posso te mostrar como organizar isso antes da imersão?`
     : ehEngr()
     ? `Vi que você fez o ${proj().nome}${piorDe(e) ? ` e a engrenagem que mais trava na sua empresa é ${piorDe(e).nome}` : ''}. Posso te mostrar como destravar?`
@@ -580,7 +690,7 @@
   function listaLeads(){
     let L = etapa === 'lixeira' ? baseLeads(true) : baseLeads(false).filter(e => etapa === 'todos' || e.status === etapa);
     const f = {recente: (a, b) => +new Date(b.ts) - +new Date(a.ts), antigo: (a, b) => +new Date(a.ts) - +new Date(b.ts),
-      valor: ehEngr() || ehProc() ? (a, b) => notaMaq(a) - notaMaq(b) : (a, b) => (b.res.total || 0) - (a.res.total || 0), // engrenagens: mais travada primeiro
+      valor: ehEngr() || ehProc() || ehVoo() ? (a, b) => notaMaq(a) - notaMaq(b) : (a, b) => (b.res.total || 0) - (a.res.total || 0), // engrenagens: mais travada primeiro
       fat: (a, b) => (+b.perfil.faturamento || 0) - (+a.perfil.faturamento || 0),
       nome: (a, b) => (a.lead.nome || '').localeCompare(b.lead.nome || '', 'pt-BR')}[ordem];
     return L.slice().sort(f);
@@ -623,13 +733,15 @@
         <td><div class="nome">${esc(l.nome) || '—'}${ehTeste(e) ? '<span class="tag-t">teste</span>' : ''}${r > 1 ? `<span class="tag-r" title="Mesmo e-mail ou WhatsApp em ${r} diagnósticos">repetido ×${r}</span>` : ''}${(e.notas || []).length ? `<span class="tag-n" title="Anotações">✎ ${e.notas.length}</span>` : ''}${rdTag(e)}</div></td>
         <td>${link ? `<a href="${link}" target="_blank" rel="noopener">${esc(l.telefone)}</a>` : '—'}</td>
         <td>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : '—'}</td>
-        ${ehProc() ? `<td>${p.nome ? `<div class="nome">${esc(p.nome)}</div>` : ''}${esc(p.segmento || '—')}<div class="sub">${esc(p.cargo || '')}${p.perfil_nome ? ' · ' + esc(p.perfil_nome) : ''}</div></td>`
+        ${ehVoo() ? `<td>${p.nome ? `<div class="nome">${esc(p.nome)}</div>` : ''}${esc(p.segmento || '—')}<div class="sub">${esc(p.uf || '')}${p.assento ? ' · ' + esc(p.assento) : ''}</div></td>`
+          : ehProc() ? `<td>${p.nome ? `<div class="nome">${esc(p.nome)}</div>` : ''}${esc(p.segmento || '—')}<div class="sub">${esc(p.cargo || '')}${p.perfil_nome ? ' · ' + esc(p.perfil_nome) : ''}</div></td>`
           : ehEngr() ? `<td>${esc(cargoTxt(p.cargo) || '—')}${piorDe(e) ? `<div class="sub">trava: ${esc(piorDe(e).nome)}</div>` : ''}</td>`
           : `<td>${p.nome ? `<div class="nome">${esc(p.nome)}</div>` : ''}${esc(setorDe(p) || '—')}<div class="sub">${esc(p.estado || p.uf || '')} · ${esc(REG2[p.regime] || p.regime || '')}</div></td>`}
         <td>${esc(faixaDe(p.faturamento)) || '—'}</td>
         <td>${esc(funcTxt(p.funcionarios ?? p.colaboradores)) || '—'}</td>
         <td>${lixeira ? '<span class="st st-perdido">Na lixeira</span>' : `<select class="etapa-sel" data-et-id="${esc(e.id)}" aria-label="Etapa">${opcoesEtapa(e.status)}</select>`}</td>
-        ${ehProc() ? `<td class="num val ${QUAD[quadDe(e)].cls}" title="${QUAD[quadDe(e)].n}">${esc(p.maturidade || '')} · ${notaMaq(e)}%</td>`
+        ${ehVoo() ? `<td class="num val ${stVoo(notaMaq(e))}" title="${esc(situacaoDe(e))}">${notaMaq(e)}%</td>`
+          : ehProc() ? `<td class="num val ${QUAD[quadDe(e)].cls}" title="${QUAD[quadDe(e)].n}">${esc(p.maturidade || '')} · ${notaMaq(e)}%</td>`
           : ehEngr() ? `<td class="num val ${stEng(notaMaq(e))}" title="${RES_TXT[resMaq(e)]}">${notaMaq(e)}%</td>` : `<td class="num val">${brl(e.res.total)}</td>`}</tr>`;
       if(aberto === e.id){
         const sinais = Object.entries(OPER).filter(([k]) => +p[k]).map(([, n]) => `<span>${esc(n)}</span>`).join('') || '<span>Nenhum</span>';
@@ -637,7 +749,15 @@
         const notas = (e.notas || []).slice().reverse().map(n => `<li><small>${esc(n.por)} · ${quandoAno(n.em)}</small><p>${esc(n.texto)}</p><button data-tirar="${esc(n.id)}" title="Apagar anotação" aria-label="Apagar anotação">×</button></li>`).join('');
         const origem = `<h4 style="margin-top:16px">Origem</h4><div class="chips">${Object.entries(e.utm || {}).map(([k, v]) => `<span>${esc(k)}: ${esc(v)}</span>`).join('') || '<span>Direto / sem UTM</span>'}${e.pagina ? `<span>página: ${esc(e.pagina)}</span>` : ''}</div>`;
         const nao = ehEngr() ? ENG_ORD.flatMap(g => g.qs.filter((q, i) => (respostasDe(e)[g.id - 1] || '')[i] === '0').map(q => `<span title="${esc(g.nome)}">${esc(q)}</span>`)).join('') : '';
-        const numeros = ehProc()
+        const naoTem = s => VOO_PERG.filter(([id]) => respVoo(e, id) === s).map(([, a, n]) => `<span title="${esc(VOO.areas[a])}">${esc(n)}</span>`).join('');
+        const numeros = ehVoo()
+          ? `<li><span>Prontidão</span><span class="c-${stVoo(notaMaq(e))}">${notaMaq(e)}% · ${esc(situacaoDe(e))}</span></li>
+            <li><span>Assento</span><span>${esc(p.assento || '—')}</span></li>
+            <li><span>Onde a rota trava</span><span>${esc(travaDe(e))}</span></li>
+            <li><span>Checklist de decolagem</span><span>${+p.checklist || 0} de ${VOO_CK.length} prontos</span></li>
+            <li><span>Faturamento · funcionários</span><span>${esc(faixaDe(p.faturamento) || '—')} · ${esc(p.funcionarios || '—')}</span></li>
+            <li><span>Segmento · estado</span><span>${esc(p.segmento || '—')} · ${esc(p.uf || '—')}</span></li>`
+          : ehProc()
           ? `<li><span>Maturidade</span><span class="c-${QUAD[quadDe(e)].cls}">${esc(p.maturidade || '—')} · ${notaMaq(e)}%</span></li>
             <li><span>Faturamento · colaboradores</span><span>${esc(faixaDe(p.faturamento) || '—')} · ${esc(p.colaboradores || '—')}</span></li>
             <li><span>Papel · segmento</span><span>${esc(p.cargo || '—')} · ${esc(p.segmento || '—')}</span></li>`
@@ -655,7 +775,10 @@
             <li><span>Faturamento por mês</span><span>${p.faturamento ? brl(p.faturamento) : '—'}</span></li>
             <li><span>Funcionários CLT · anos de empresa</span><span>${esc(p.funcionarios)} · ${esc(p.anos)}+</span></li>
             ${+p.divida ? `<li><span>Dívida fiscal informada</span><span>${brl(p.passivo_valor)}</span></li>` : ''}`;
-        const meio = ehProc()
+        const meio = ehVoo()
+          ? `<div><h4>Ainda não tem</h4><div class="chips">${naoTem(0) || '<span>Nenhum ponto</span>'}</div>
+            <h4 style="margin-top:16px">Tem em parte</h4><div class="chips">${naoTem(1) || '<span>Nenhum ponto</span>'}</div>${origem}</div>`
+          : ehProc()
           ? `<div><h4>Respostas</h4><ul>${DP_PERG.filter(([k]) => p[k]).map(([k, n]) => `<li><span>${esc(n)}</span><span>${esc(p[k])}</span></li>`).join('')}</ul>
             <h4 style="margin-top:16px">Maiores dores</h4><div class="chips">${doresDe(e).map(d => `<span>${esc(d)}</span>`).join('') || '<span>—</span>'}</div>
             ${p.resultado ? `<h4 style="margin-top:16px">O que espera da imersão</h4><div class="det-txt">${esc(p.resultado)}</div>` : ''}
@@ -671,7 +794,9 @@
         const rdLinha = !e.rd ? (rdLigado ? ' · ainda não foi para o RD' : '') : e.rd.status.startsWith('ok') ? ` · enviado ao RD em ${quandoAno(e.rd.em)}${e.rd.status === 'ok-sem-campos' ? ' (sem faturamento/funcionários)' : ''}`
           : e.rd.status.startsWith('erro') ? ` · RD: ${esc(e.rd.status.replace(/^erro: /, ''))}` : ' · enviando ao RD';
         h += `<tr class="det"><td colspan="10"><div class="det-g">
-          ${ehProc()
+          ${ehVoo()
+            ? `<div><h4>Áreas do plano (da mais fraca)</h4><ul>${(e.res.top || []).map(o => `<li><span>${esc(o.nome)}</span><span class="c-${stVoo(o.val)}">${Math.round(o.val)}% · ${ST_VOO[stVoo(o.val)]}</span></li>`).join('') || '<li>—</li>'}</ul>`
+            : ehProc()
             ? `<div><h4>Perfil: ${esc(QUAD[quadDe(e)].n)}</h4><ul>${(e.res.top || []).map(o => `<li><span>${esc(o.nome)}</span><span class="c-${stEng(o.val)}">${Math.round(o.val)}%</span></li>`).join('') || '<li>—</li>'}</ul>`
             : ehEngr()
             ? `<div><h4>Engrenagens (da mais travada)</h4><ul>${(e.res.top || []).map(o => `<li><span>${esc(o.nome)}</span><span class="c-${stEng(o.val)}">${Math.round(o.val)}% · ${ST_TXT[stEng(o.val)]}</span></li>`).join('') || '<li>—</li>'}</ul>`
@@ -782,6 +907,17 @@
 
   function baixaCSV(lista){
     const L = lista || listaLeads(), cel = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    if(ehVoo()){
+      const cab = ['data', 'nome', 'empresa', 'estado', 'segmento', 'funcionarios', 'faturamento_mes', 'prontidao', 'situacao', 'assento', 'rota_trava_em', 'checklist',
+        ...VOO.areas.map(a => 'nota_' + a.normalize('NFD').replace(/[^\w]/g, '').toLowerCase()), ...VOO_PERG.map(([id]) => 'resp_' + id),
+        'etapa', 'teste', 'anotacoes', 'pagina', 'utm_source', 'utm_campaign', 'utm_content'];
+      const linhas = L.map(e => { const p = e.perfil;
+        return [quandoAno(e.ts), e.lead.nome, p.nome, p.uf, p.segmento, p.funcionarios, faixaDe(p.faturamento), notaMaq(e), situacaoDe(e), p.assento, travaDe(e), +p.checklist || 0,
+          ...VOO.areas.map((_, i) => notaArea(e, i)), ...VOO_PERG.map(([id]) => respVoo(e, id)),
+          e.excluido ? 'lixeira' : ETAPAS[e.status] || '', ehTeste(e) ? 'sim' : 'não', (e.notas || []).map(n => `[${quandoAno(n.em)} ${n.por}] ${n.texto}`).join(' | '),
+          e.pagina, (e.utm || {}).source, (e.utm || {}).campaign, (e.utm || {}).content].map(cel).join(';'); });
+      return salvaCSV(cab, linhas);
+    }
     if(ehProc()){
       const ks = DP_PERG.map(([k]) => k);
       const cab = ['data', 'nome', 'whatsapp', 'empresa', ...ks, 'dores', 'o_que_espera', 'processo_que_trava', 'maturidade', 'maturidade_pct', 'perfil',
@@ -864,8 +1000,9 @@
     document.body.classList.toggle('f-curto', p.formato === 'curto');
     document.body.classList.toggle('f-engr', p.formato === 'engrenagens');
     document.body.classList.toggle('f-proc', p.formato === 'processos');
-    document.body.classList.toggle('f-completo', !['curto', 'engrenagens', 'processos'].includes(p.formato));
-    $('#ordemValor').textContent = p.formato === 'engrenagens' ? 'Máquina mais travada' : p.formato === 'processos' ? 'Menor maturidade' : 'Maior valor identificado';
+    document.body.classList.toggle('f-voo', p.formato === 'voo');
+    document.body.classList.toggle('f-completo', !['curto', 'engrenagens', 'processos', 'voo'].includes(p.formato));
+    $('#ordemValor').textContent = p.formato === 'engrenagens' ? 'Máquina mais travada' : p.formato === 'processos' ? 'Menor maturidade' : p.formato === 'voo' ? 'Menor prontidão' : 'Maior valor identificado';
     $('#projNome').textContent = p.nome;
     $$('.qualTxt').forEach(el => el.textContent = qualifTxt());
     $('#pill').textContent = p.nome + ' · ao vivo';
