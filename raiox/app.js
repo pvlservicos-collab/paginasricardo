@@ -191,6 +191,7 @@
     {id: 'tributario', nome: 'Raio-X Tributário', pagina: '/raioxtributario', dash: '/raioxtributariodash', formato: 'completo', n: 0},
     {id: 'xequemate', nome: 'Raio-X Xeque-Mate', pagina: '/raiox-xequemate2', dash: '/raiox-xequemate2dash', formato: 'curto', n: 0},
     {id: 'tributario-raiox', nome: 'Tributário Raio-X', pagina: '/tributario-raiox', dash: '/tributario-raioxdash', formato: 'curto', n: 0},
+    {id: 'tributario-raiox-cidades', nome: 'Tributário Raio-X · Cidades', pagina: '/tributario-raiox-<cidade>', dash: '/tributario-raiox-cidadesdash', formato: 'curto', n: 0},
     {id: 'maquinadevendas', nome: 'Raio-X Máquina de Vendas', pagina: '/raioxmaquinadevendas', dash: '/raioxmaquinadevendasdash', formato: 'engrenagens', n: 0},
     {id: 'processos', nome: 'Diagnóstico RGV Processos', pagina: '/diagnosticoprocessos', dash: '/diagnosticoprocessosdash', formato: 'processos', n: 0},
     {id: 'planodevoo', nome: 'Plano de Voo 2027', pagina: '/seuplanodevoo', dash: '/seuplanodevoodash', formato: 'voo', n: 0}];
@@ -203,6 +204,8 @@
       tit: 'Resultômetro do <em>Xeque-Mate</em>', sub: 'Diagnósticos e leads do Raio-X do Xeque-Mate Tributário, ao vivo.'},
     'tributario-raiox': {faixa: '', logo: '/raioxtributariodash/r1-logo.webp', alt: 'Grupo R1', tag: 'Raio-X Tributário',
       tit: 'Resultômetro do <em>Raio-X Tributário</em>', sub: 'Diagnósticos e leads do Raio-X Tributário, ao vivo.'},
+    'tributario-raiox-cidades': {faixa: '', logo: '/raioxtributariodash/r1-logo.webp', alt: 'Grupo R1', tag: 'Raio-X Tributário · Cidades',
+      tit: 'Resultômetro do <em>Raio-X Tributário</em>', sub: 'Diagnósticos e leads das páginas de cada cidade, ao vivo.'},
     maquinadevendas: {faixa: '', logo: '/raioxtributariodash/cne-logo.png', alt: 'Convocação Nacional dos Empresários', tag: 'Raio-X Máquina de Vendas',
       tit: 'Resultômetro da <em>Máquina de Vendas</em>', sub: 'Diagnósticos e leads do Raio-X das 7 engrenagens, ao vivo.', maquina: true,
       fontes: 'https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=DM+Serif+Display:ital@1&display=swap'},
@@ -330,15 +333,15 @@
   // ---------- estado ----------
   let TODOS = [], periodo = 'tudo', aberto = null, semTeste = true;
 
-  // ---------- cidades (Tributário Raio-X: uma página por cidade, um dashboard só, com abas) ----------
-  // /tributario-raiox = Principal; /tributario-raiox-goiania (e as variações -d1-, -q1-, -cne-) = Goiânia. Cidade nova vira aba sozinha.
+  // ---------- cidades (Tributário Raio-X · Cidades: as páginas de cada cidade num dashboard separado do principal, com abas) ----------
+  // /tributario-raiox-goiania (e as variações -d1-, -q1-, -cne-) = Goiânia. Cidade nova vira aba sozinha.
   const NOMES_CID = {goiania: 'Goiânia', imperatriz: 'Imperatriz', ipatinga: 'Ipatinga', 'juiz-de-fora': 'Juiz de Fora', 'pouso-alegre': 'Pouso Alegre',
     uberlandia: 'Uberlândia', maringa: 'Maringá', salvador: 'Salvador', 'feira-de-santana': 'Feira de Santana', fortaleza: 'Fortaleza', 'sao-paulo': 'São Paulo',
     brasilia: 'Brasília', 'belo-horizonte': 'Belo Horizonte', 'sao-luis': 'São Luís', belem: 'Belém', cuiaba: 'Cuiabá', florianopolis: 'Florianópolis'};
-  const AGRUPA = {'tributario-raiox': p => { const m = /^\/tributario-raiox(?:-(?:d1|q1|cne))?-([a-z0-9-]+)$/.exec(p || ''); return m && !/^(d1|q1|cne)$/.test(m[1]) ? m[1] : 'principal'; }};
+  const AGRUPA = {'tributario-raiox-cidades': p => { const m = /^\/tributario-raiox(?:-(?:d1|q1|cne))?-([a-z0-9-]+)$/.exec(p || ''); return m && !/^(d1|q1|cne)$/.test(m[1]) ? m[1] : 'principal'; }};
   const temCidades = () => Boolean(AGRUPA[projeto]);
   const cidadeDe = e => temCidades() ? AGRUPA[projeto](e.pagina) : '';
-  const nomeCid = c => c === 'todas' ? 'Todas' : c === 'principal' ? 'Principal' : NOMES_CID[c] || c.split('-').map(w => w.length > 2 ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
+  const nomeCid = c => c === 'todas' ? 'Todas' : c === 'principal' ? 'Sem cidade' : NOMES_CID[c] || c.split('-').map(w => w.length > 2 ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
   let cidade = (new URLSearchParams(location.search).get('cidade') || 'todas').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'todas';
   const naCidade = l => !temCidades() || cidade === 'todas' ? l : l.filter(e => cidadeDe(e) === cidade);
   function desenhaCidades(){
@@ -602,7 +605,7 @@
 
   // ---------- métricas (admin) ----------
   // faturamento/mês do público da reunião (Tributário Raio-X qualifica a partir de R$ 100 mil)
-  const QUALIF = () => projeto === 'tributario-raiox' ? 100000 : 200000;
+  const QUALIF = () => projeto === 'tributario-raiox' || projeto === 'tributario-raiox-cidades' ? 100000 : 200000;
   const qualifTxt = () => 'R$ ' + QUALIF() / 1000 + ' mil+/mês';
   const ehQualif = e => fatNum(e) >= QUALIF();
   const temWhats = e => ((e.lead || {}).telefone || '').replace(/\D/g, '').length >= 10;
