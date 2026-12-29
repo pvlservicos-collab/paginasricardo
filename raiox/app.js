@@ -329,7 +329,37 @@
 
   // ---------- estado ----------
   let TODOS = [], periodo = 'tudo', aberto = null, semTeste = true;
-  const ativos = () => TODOS.filter(e => !e.excluido); // lixeira (só admin recebe) fica fora de todas as contas
+
+  // ---------- cidades (Tributário Raio-X: uma página por cidade, um dashboard só, com abas) ----------
+  // /tributario-raiox = Principal; /tributario-raiox-goiania (e as variações -d1-, -q1-, -cne-) = Goiânia. Cidade nova vira aba sozinha.
+  const NOMES_CID = {goiania: 'Goiânia', imperatriz: 'Imperatriz', ipatinga: 'Ipatinga', 'juiz-de-fora': 'Juiz de Fora', 'pouso-alegre': 'Pouso Alegre',
+    uberlandia: 'Uberlândia', maringa: 'Maringá', salvador: 'Salvador', 'feira-de-santana': 'Feira de Santana', fortaleza: 'Fortaleza', 'sao-paulo': 'São Paulo',
+    brasilia: 'Brasília', 'belo-horizonte': 'Belo Horizonte', 'sao-luis': 'São Luís', belem: 'Belém', cuiaba: 'Cuiabá', florianopolis: 'Florianópolis'};
+  const AGRUPA = {'tributario-raiox': p => { const m = /^\/tributario-raiox(?:-(?:d1|q1|cne))?-([a-z0-9-]+)$/.exec(p || ''); return m && !/^(d1|q1|cne)$/.test(m[1]) ? m[1] : 'principal'; }};
+  const temCidades = () => Boolean(AGRUPA[projeto]);
+  const cidadeDe = e => temCidades() ? AGRUPA[projeto](e.pagina) : '';
+  const nomeCid = c => c === 'todas' ? 'Todas' : c === 'principal' ? 'Principal' : NOMES_CID[c] || c.split('-').map(w => w.length > 2 ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
+  let cidade = (new URLSearchParams(location.search).get('cidade') || 'todas').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'todas';
+  const naCidade = l => !temCidades() || cidade === 'todas' ? l : l.filter(e => cidadeDe(e) === cidade);
+  function desenhaCidades(){
+    const box = $('#cidades');
+    if(!temCidades()){ box.classList.add('esc'); return; }
+    const base = TODOS.filter(e => !e.excluido && !(semTeste && ehTeste(e))), q = {};
+    base.forEach(e => { const c = cidadeDe(e); q[c] = (q[c] || 0) + 1; });
+    const lista = Object.keys(q).filter(c => c !== 'principal').sort((a, b) => q[b] - q[a] || nomeCid(a).localeCompare(nomeCid(b)));
+    if(cidade !== 'todas' && cidade !== 'principal' && !lista.includes(cidade)) lista.push(cidade); // link de cidade que ainda não tem diagnóstico
+    const abas = ['todas', ...(q.principal || cidade === 'principal' ? ['principal'] : []), ...lista];
+    box.classList.toggle('esc', abas.length < 3 && cidade === 'todas'); // só a principal: não precisa de abas
+    $('#cidLista').innerHTML = '<small>Cidade</small>' + abas.map(c => `<button type="button" role="tab" class="cid${c === cidade ? ' on' : ''}" data-cid="${esc(c)}" aria-selected="${c === cidade}">${esc(nomeCid(c))} <em>${(c === 'todas' ? base.length : q[c] || 0).toLocaleString('pt-BR')}</em></button>`).join('');
+    const lst = $('#cidLista'), on = $('#cidLista .on'); // no celular a barra rola até a cidade escolhida (só ao abrir ou trocar)
+    if(on && lst.dataset.rolou !== cidade){ lst.dataset.rolou = cidade; const d = on.getBoundingClientRect().left - lst.getBoundingClientRect().left; if(d < 0 || d + on.offsetWidth > lst.clientWidth) lst.scrollLeft += d - 12; }
+    $$('#cidLista [data-cid]').forEach(b => b.onclick = () => {
+      cidade = b.dataset.cid; aberto = null;
+      const u = new URL(location.href); if(cidade === 'todas') u.searchParams.delete('cidade'); else u.searchParams.set('cidade', cidade); history.replaceState(null, '', u);
+      desenha(); });
+  }
+
+  const ativos = () => naCidade(TODOS.filter(e => !e.excluido)); // lixeira (só admin recebe) fica fora de todas as contas
   const filtrados = () => {
     let l = semTeste ? ativos().filter(e => !ehTeste(e)) : ativos();
     if(periodo === 'hoje') l = l.filter(e => diaBR(e.ts) === hojeBR());
@@ -338,6 +368,7 @@
   };
 
   function desenha(){
+    desenhaCidades();
     const L = filtrados(), N = L.length;
     const total = L.reduce((s, e) => s + (e.res.total || 0), 0);
     totalReal = total; mostraTotal();
@@ -680,7 +711,7 @@
   // base = filtros de cima (período, testes, qualificados, WhatsApp, busca), antes da etapa
   function baseLeads(lixeira){
     const q = $('#busca').value.trim().toLowerCase();
-    let L = lixeira ? TODOS.filter(e => e.excluido) : filtrados();
+    let L = lixeira ? naCidade(TODOS.filter(e => e.excluido)) : filtrados();
     if(soQualif) L = L.filter(ehQualif);
     if(soWhats) L = L.filter(temWhats);
     if(q) L = L.filter(e => [e.lead.nome, e.lead.email, e.lead.telefone, soDig(e.lead.telefone), e.perfil.nome, setorDe(e.perfil), e.perfil.estado, e.perfil.uf, faixaDe(e.perfil.faturamento), funcTxt(e.perfil.funcionarios),
@@ -703,7 +734,7 @@
   }
 
   function desenhaEtapas(){
-    const base = baseLeads(false), lixo = TODOS.filter(e => e.excluido).length;
+    const base = baseLeads(false), lixo = naCidade(TODOS.filter(e => e.excluido)).length;
     const btn = (k, n, q, cls = '') => `<button class="${cls}${etapa === k ? ' on' : ''}" data-et="${k}">${n} <b>${q}</b></button>`;
     $('#etapas').innerHTML = btn('todos', 'Todos', base.length) +
       Object.entries(ETAPAS).map(([k, n]) => btn(k, `<span class="st st-${k}">${n}</span>`, base.filter(e => e.status === k).length)).join('') +
@@ -960,7 +991,7 @@
   }
   function salvaCSV(cab, linhas){
     const blob = new Blob(['﻿' + [cab.join(';'), ...linhas].join('\n')], {type: 'text/csv;charset=utf-8'});
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = proj().id + '-leads-' + hojeBR() + '.csv'; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = proj().id + (temCidades() && cidade !== 'todas' ? '-' + cidade : '') + '-leads-' + hojeBR() + '.csv'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 

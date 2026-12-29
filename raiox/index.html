@@ -41,6 +41,16 @@ button{cursor:pointer}
 .aba:hover{color:#fff}
 .aba.on{background:var(--s3);color:#fff}
 .aba b{font:700 11px var(--mono);background:var(--redbg);color:var(--red2);padding:2px 7px;border-radius:999px}
+/* abas de cidade (Tributário Raio-X): segunda linha do topo, vale para todas as abas */
+.topo .cidades{border-top:1px solid var(--line)}
+.topo .cidades .wrap{height:auto;flex-wrap:nowrap;gap:6px;padding:9px 0;overflow-x:auto;scrollbar-width:none}
+.topo .cidades .wrap::-webkit-scrollbar{display:none}
+.cidades small{font:500 11px var(--mono);letter-spacing:.1em;color:var(--ink3);text-transform:uppercase;margin-right:6px;flex-shrink:0}
+.cid{border:1px solid var(--line);background:var(--s1);padding:6px 13px;border-radius:999px;font-weight:700;font-size:12.5px;color:var(--ink2);white-space:nowrap;display:flex;gap:7px;align-items:center;flex-shrink:0;cursor:pointer}
+.cid:hover{color:#fff}
+.cid.on{background:var(--s3);color:#fff;border-color:var(--line2)}
+.cid em{font:700 11px var(--mono);font-style:normal;color:var(--ink3)}
+.cid.on em{color:var(--red2)}
 .vivo{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);letter-spacing:.1em;color:var(--ink3);text-transform:uppercase;flex-shrink:0}
 .vivo::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(254,0,38,.6);animation:pulsa 1.8s infinite}
 @keyframes pulsa{70%{box-shadow:0 0 0 8px rgba(254,0,38,0)}100%{box-shadow:0 0 0 0 rgba(254,0,38,0)}}
@@ -476,6 +486,7 @@ body.t-maquinadevendas .login .lg-leao svg{width:min(100%,500px);height:auto;ove
       <span class="quem" id="quem"></span>
       <button class="btn-ico" id="sair">Sair</button>
     </div>
+    <div class="cidades esc" id="cidades"><div class="wrap" id="cidLista" role="tablist" aria-label="Cidade"></div></div>
   </header>
 
   <!-- ===== ABA RESULTÔMETRO ===== -->
